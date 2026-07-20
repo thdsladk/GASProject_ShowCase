@@ -16,7 +16,7 @@ class PROJECTJW_API ANPCharacter : public ACharacterBase
 	GENERATED_BODY()
 
 public:
-	ANPCharacter();
+	ANPCharacter(const FObjectInitializer& ObjectInitializer);
 
 protected:
 	virtual void PostInitializeComponents() override;

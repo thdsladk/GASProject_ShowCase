@@ -17,7 +17,8 @@
 //////////////////////////////////////////////////////////////////////////
 // APlayerCharacter
 
-APlayerCharacter::APlayerCharacter()
+APlayerCharacter::APlayerCharacter(const FObjectInitializer& ObjectInitializer)
+	:Super(ObjectInitializer)
 {
 
 	// Create a camera boom (pulls in towards the player if there is a collision)
@@ -35,7 +36,7 @@ APlayerCharacter::APlayerCharacter()
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
 
 
-
+	m_WhealScale = 10.f;
 	m_OriginCameraLagSpeed = m_CameraBoom->CameraLagSpeed;
 
 
@@ -126,6 +127,13 @@ void APlayerCharacter::ShoulderLook(const FVector2D& Value)
 void APlayerCharacter::QuaterMove(FVector2D Value)
 {
 	Super::QuaterMove(Value);
+}
+
+void APlayerCharacter::WhealInput(const float& Value)
+{
+	//Super::WhealInput(Value);
+	m_CameraBoom->TargetArmLength += m_WhealScale * Value;
+
 }
 
 void APlayerCharacter::RotateToInterp(FVector2D Value, float InterpSpeed)

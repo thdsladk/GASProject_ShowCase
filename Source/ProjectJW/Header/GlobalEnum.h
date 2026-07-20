@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Header/EquipmentEnum.h"
 
 namespace Combat
 {
@@ -31,24 +32,12 @@ enum class ECombatMode : uint8
 	End
 };
 
-UENUM()
-enum class EEquipmentType : uint8
-{
-	None			UMETA(DisplayName = "None"),
-	Sword			UMETA(DisplayName = "Sword"),
-	Shield			UMETA(DisplayName = "Shield"),
-	Bow				UMETA(DisplayName = "Bow"),
-	DualBladeL		UMETA(DisplayName = "DualBladeL"),
-	DualBladeR		UMETA(DisplayName = "DualBladeR"),
-	End
-};
-
-
 
 // uint8 로 해야 데이터를 보낼때 문제가 안생긴다. 단 128라는 갯수 제한이 있다...
 UENUM()
 enum class EInputAbilityID : uint8
 {
+	// Ability
 	Jump 					UMETA(DisplayName = "Jump"),
 	Attack					UMETA(DisplayName = "Attack"),
 	Skill					UMETA(DisplayName = "Skill"),
@@ -60,6 +49,18 @@ enum class EInputAbilityID : uint8
 	SkillQ					UMETA(DisplayName = "SkillQ"),
 	SkillE					UMETA(DisplayName = "SkillE"),
 	SkillR					UMETA(DisplayName = "SkillR"),
+	TargetOn				UMETA(DisplayName = "TargetOn"),
+	DashAttack				UMETA(DisplayName = "DashAttack"),
+	Confirm					UMETA(DisplayName = "Confirm"),
+	Cancel					UMETA(DisplayName = "Cancel"),
+	End						UMETA(DisplayName = "End")
+};
+
+UENUM()
+enum class EInputID : uint8
+{
+	ChangeControl			UMETA(DisplayName = "ChangeControl"),
+	ToggleMenu				UMETA(DisplayName = "ToggleMenu"),
 	End						UMETA(DisplayName = "End")
 };
 
@@ -83,6 +84,66 @@ enum class EJWValidType : uint8
 	Valid,
 	Invalid
 };
+
+UENUM()
+enum class EAttributeType : uint8
+{
+	CharacterAttribute			UMETA(DisplayName = "CharacterAttribute"),
+	CharacterSkillAttribute		UMETA(DisplayName = "CharacterSkillAttribute"),
+	CharacterWeaponAttribute	UMETA(DisplayName = "CharacterWeaponAttribute"),
+	End							UMETA(DisplayName = "End")
+};
+
+UENUM()
+enum class ETargetingMode : uint8
+{
+	LineTrace				UMETA(DisplayName = "LineTrace"),
+	Trace					UMETA(DisplayName = "Trace"),
+	Radius					UMETA(DisplayName = "Radius"),
+	Cursor					UMETA(DisplayName = "Cursor"),
+	End						UMETA(DisplayName = "End")
+};
+
+UENUM()
+enum class ETargetStartPointType : uint8
+{
+	Character				UMETA(DisplayName = "Character"),
+	WeaponSocket			UMETA(DisplayName = "WeaponSocket"),
+	Cursor					UMETA(DisplayName = "Cursor"),
+	End						UMETA(DisplayName = "End")
+};
+
+UENUM()
+enum class ETargetType : uint8
+{
+	Self					UMETA(DisplayName = "Self"),
+	Friendly				UMETA(DisplayName = "Friendly"),
+	Hostile					UMETA(DisplayName = "Hostile"),
+	Natural					UMETA(DisplayName = "Natural"),
+	End						UMETA(DisplayName = "End")
+};
+
+UENUM()
+enum class EAttributeSetType : uint8
+{
+	Character				UMETA(DisplayName = "Character"),
+	CharacterSkill			UMETA(DisplayName = "CharacterSkill"),
+	Weapon					UMETA(DisplayName = "Weapon"),
+	End						UMETA(DisplayName = "End")
+};
+
+namespace AnimNotify_GASAttackHitCheck
+{
+	// 태그 순서를 정의하는 열거형 ( 페이로드 데이터의 TargetTags ) 
+	UENUM()
+		enum class ETargetTagsOrder : uint8
+	{
+		InflictedStatus UMETA(DisplayName = "InflictedStatus"),
+		Confirm UMETA(DisplayName = "Confirm")
+	};
+}
+
+
 
 
 // 참고 사항

@@ -2,40 +2,52 @@
 
 
 #include "Character/GASPlayerCharacter.h"
+#include "AbilitySystem/Attribute/CharacterAttributeSet.h"
 #include "AbilitySystemComponent.h"
-#include "Player/JWGASPlayerState.h"
-#include "UI/GASWidgetComponent.h"
-#include "Attribute/CharacterAttributeSet.h"
-#include "Data/DA_StartupCharacter.h"
-#include "Interface/PlayerControllerInterface.h"
-#include "CharacterComponents/PlayerCombatComponent.h"
+#include "Components/GASDecalComponent.h"
+#include "Components/LinkedActionComponent.h"
+#include "Components/PhysicsMotionSystemComponent.h"
+#include "Components/PlayerCombatComponent.h"
 #include "Components/TargetSystemComponent.h"
+#include "Data/DA_StartupCharacter.h"
+#include "Data/DA_StartupCharacterSkill.h"
+#include "Interface/AnimNotifyInterface.h"
+#include "Interface/PlayerControllerInterface.h"
 #include "Items/Weapon/GASWeaponBase.h"
+#include "Kismet/GameplayStatics.h"
+#include "Player/JWGASPlayerState.h"
+#include "UI/DamageFontWidget.h"
+#include "UI/GASWidgetComponent.h"
 
-#include "Tag\JWGameplayTag.h"
+#include "AbilitySystemBlueprintLibrary.h"
+#include "Header\JWGameplayTag.h"
 
 //#include "AbilitySystemJW.h"
 //#include "MotionWarpingComponent.h"
 //#include "Character\GASPlayerController.h"
 
-AGASPlayerCharacter::AGASPlayerCharacter()
+AGASPlayerCharacter::AGASPlayerCharacter(const FObjectInitializer& ObjectInitializer)
+	:Super(ObjectInitializer)
+	,m_GaugeBarToolSize(100.f,20.f)
 {
+	// 어빌리티를 저장해서 관리하기 위한 리스트 초기화.
 	m_AbilitySystemComponent = nullptr;
+	
 
 #pragma region Widget Setting
 
-	m_GaugeBar = CreateDefaultSubobject<UGASWidgetComponent>(TEXT("GaugeWidget"));
-	m_GaugeBar->SetupAttachment(GetMesh());
-	m_GaugeBar->SetRelativeLocation(FVector(0.0f, 0.0f, 240.0f)); //280.f
-	static ConstructorHelpers::FClassFinder<UUserWidget> HpBarWidgetRef(TEXT("/Game/JWProject/UI/WBP_GaugeBar.WBP_GaugeBar_C"));
-	if (HpBarWidgetRef.Class)
-	{
-		m_GaugeBar->SetWidgetClass(HpBarWidgetRef.Class);
-		m_GaugeBar->SetWidgetSpace(EWidgetSpace::Screen);
-		// 세팅을 강제 하기도 하지만 블루프린트에서 세팅해주는게 나을 것같다. 
-		m_GaugeBar->SetDrawSize(FVector2D(100.0f, 20.f));
-		m_GaugeBar->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	}
+	// 플레이어 게이지는 HUD로 이전.
+	//m_GaugeBar = CreateDefaultSubobject<UGASWidgetComponent>(TEXT("GaugeWidget"));
+	//m_GaugeBar->SetupAttachment(GetMesh());
+	//m_GaugeBar->SetRelativeLocation(FVector(0.0f, 0.0f, 280.0f)); 
+	//static ConstructorHelpers::FClassFinder<UUserWidget> HpBarWidgetRef(TEXT("/Game/JWProject/UI/WBP_GaugeBar.WBP_GaugeBar_C"));
+	//if (HpBarWidgetRef.Class) 
+	//{
+	//	m_GaugeBar->SetWidgetClass(HpBarWidgetRef.Class);
+	//	m_GaugeBar->SetWidgetSpace(EWidgetSpace::Screen);
+	//	//m_GaugeBar->SetDrawSize(m_GaugeBarToolSize);
+	//	m_GaugeBar->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	//}
 
 
 	m_RangeGaugeBar = CreateDefaultSubobject<UGASWidgetComponent>(TEXT("RangeGaugeWidget"));
@@ -55,50 +67,35 @@ AGASPlayerCharacter::AGASPlayerCharacter()
 
 
 #pragma endregion
-	
 
 	// 소켓이름들 정의
-	m_EquipmentSocketNames.Add(EEquipmentSocketName::HeadSocket, FName("HeadSocket"));
-	m_EquipmentSocketNames.Add(EEquipmentSocketName::WeaponSocketL, FName("WeaponSocketL"));
-	m_EquipmentSocketNames.Add(EEquipmentSocketName::ChestSocket, FName("ChestSocket"));
-	m_EquipmentSocketNames.Add(EEquipmentSocketName::WeaponSocketR, FName("WeaponSocketR"));
-	m_EquipmentSocketNames.Add(EEquipmentSocketName::FootSocketL, FName("FootSocketL"));
-	m_EquipmentSocketNames.Add(EEquipmentSocketName::FootSocketR, FName("FootSocketR"));
+	//m_EquipmentSocketNames.Add(EEquipmentSocketName::HeadSocket, FName("HeadSocket"));
+	//m_EquipmentSocketNames.Add(EEquipmentSocketName::WeaponSocketL, FName("WeaponSocketL"));
+	//m_EquipmentSocketNames.Add(EEquipmentSocketName::ChestSocket, FName("ChestSocket"));
+	//m_EquipmentSocketNames.Add(EEquipmentSocketName::WeaponSocketR, FName("WeaponSocketR"));
+	//m_EquipmentSocketNames.Add(EEquipmentSocketName::FootSocketL, FName("FootSocketL"));
+	//m_EquipmentSocketNames.Add(EEquipmentSocketName::FootSocketR, FName("FootSocketR"));
+	//
+	//m_EquipmentBackSocketNames.Add(EEquipmentType::Sword, FName("BackSocket_Sword"));
+	//m_EquipmentBackSocketNames.Add(EEquipmentType::Shield, FName("BackSocket_Shield"));
+	//m_EquipmentBackSocketNames.Add(EEquipmentType::Bow, FName("BackSocket_Bow"));
+	//m_EquipmentBackSocketNames.Add(EEquipmentType::DualBladeL, FName("BackSocket_DualBladeL"));
+	//m_EquipmentBackSocketNames.Add(EEquipmentType::DualBladeR, FName("BackSocket_DualBladeR"));
 
-	m_EquipmentBackSocketNames.Add(EEquipmentType::Sword, FName("BackSocket_Sword"));
-	m_EquipmentBackSocketNames.Add(EEquipmentType::Shield, FName("BackSocket_Shield"));
-	m_EquipmentBackSocketNames.Add(EEquipmentType::Bow, FName("BackSocket_Bow"));
-	m_EquipmentBackSocketNames.Add(EEquipmentType::DualBladeL, FName("BackSocket_DualBladeL"));
-	m_EquipmentBackSocketNames.Add(EEquipmentType::DualBladeR, FName("BackSocket_DualBladeR"));
-
-
-
-	for(int32 i = 0; i < int32(EInputAbilityID::End); i++)
-	{
-		m_StartInputAbilities.Add(EInputAbilityID(i), TSubclassOf<UGameplayAbility>(nullptr));
-	}
-
-	m_bDoubleTab = false;
-	m_DoubleTabLimit = 0.5f;
-	m_preDirection = FVector2D::ZeroVector;
 	
 	m_PlayerCombatComponent = CreateDefaultSubobject<UPlayerCombatComponent>(TEXT("PlayerCombatComponent"));
 	m_TargetSystemComponent = CreateDefaultSubobject<UTargetSystemComponent>(TEXT("TargetSystemComponent"));
+	m_PhysicsMotionSystemComponent = CreateDefaultSubobject<UPhysicsMotionSystemComponent>(TEXT("PhysicsMotionSystemComponent"));
+	m_GASDecalComponent = CreateDefaultSubobject<UGASDecalComponent>(TEXT("GASDecalComponent"));
+	m_LinkedActionComponent = CreateDefaultSubobject<ULinkedActionComponent>(TEXT("LinkedActionComponent"));
 
-	//static ConstructorHelpers::FObjectFinder<USkeletalMesh> WeaponMeshRef(TEXT("/Script/Engine.SkeletalMesh'/Game/InfinityBladeWeapons/Weapons/Blunt/Blunt_Hellhammer/SK_Blunt_HellHammer.SK_Blunt_HellHammer'"));
-	//if (WeaponMeshRef.Object)
-	//{
-	//	WeaponMesh = WeaponMeshRef.Object;
-	//}
-	//
-	//WeaponRange = 75.f;
-	//WeaponAttackRate = 100.0f;
-	//
-	//static ConstructorHelpers::FObjectFinder<UAnimMontage> SKillActionMontageRef(TEXT("/Script/Engine.AnimMontage'/Game/ArenaBattleGAS/Animation/AM_SkillAttack.AM_SkillAttack'"));
-	//if (SKillActionMontageRef.Object)
-	//{
-	//	SkillActionMontage = SKillActionMontageRef.Object;
-	//}
+	m_PlayerCombatComponent->ComponentTags.Add(TEXT("PlayerCombatComponent"));
+	m_TargetSystemComponent->ComponentTags.Add(TEXT("TargetSystemComponent"));
+	m_PhysicsMotionSystemComponent->ComponentTags.Add(TEXT("PhysicsMotionSystemComponent"));
+	m_GASDecalComponent->ComponentTags.Add(TEXT("GASDecalComponent"));
+	m_LinkedActionComponent->ComponentTags.Add(TEXT("LinkedActionComponent"));
+
+
 }
 
 UAbilitySystemComponent* AGASPlayerCharacter::GetAbilitySystemComponent() const
@@ -123,6 +120,8 @@ void AGASPlayerCharacter::PossessedBy(AController* NewController)
 			//m_AbilitySystemComponent->GenericGameplayEventCallbacks.FindOrAdd(ABTAG_EVENT_CHARACTER_WEAPONEQUIP).AddUObject(this, &AABGASCharacterPlayer::EquipWeapon);
 			//m_AbilitySystemComponent->GenericGameplayEventCallbacks.FindOrAdd(ABTAG_EVENT_CHARACTER_WEAPONUNEQUIP).AddUObject(this, &AABGASCharacterPlayer::UnequipWeapon);
 
+			IPlayerControllerInterface* PCI = CastChecked<IPlayerControllerInterface>(NewController);
+
 			const UCharacterAttributeSet* CurrentAttributeSet = m_AbilitySystemComponent->GetSet<UCharacterAttributeSet>();
 			if (CurrentAttributeSet != nullptr)
 			{
@@ -130,51 +129,46 @@ void AGASPlayerCharacter::PossessedBy(AController* NewController)
 			}
 
 			// 에셋데이터를 받아와서 세팅해주는 방식 
-			if (UDA_StartupCharacter* StartupData = m_StartupCharacterData.LoadSynchronous())
+			if (m_StartupCharacterData != nullptr || m_StartupCharacterData.IsNull() == false)
 			{
-				// Ability Setting
-				m_StartAbilities = StartupData->StartAbilities;
-				m_StartInputAbilities = StartupData->StartInputAbilities;
-				m_PassiveAbilities = StartupData->PassiveAbilities;
-				m_SkillAbilityClass = StartupData->SkillAbilityClass;
-				m_StartupEffects = StartupData->StartupEffects;
+				m_StartupCharacterDataObject = m_StartupCharacterData.LoadSynchronous();
+
+				if (m_StartupCharacterSkillDataObject.Contains(ECombatMode(PCI->GetCombatMode())) == false)
+				{
+					m_StartupCharacterSkillDataObject.Add(ECombatMode(PCI->GetCombatMode()), m_StartupCharacterSkillData[ECombatMode(PCI->GetCombatMode())].LoadSynchronous());
+				}
 			}
 
-			for (const auto& StartAbility : m_StartAbilities)
+			
+			for (const auto& StartAbility : m_StartupCharacterDataObject->StartAbilities)
 			{
 				FGameplayAbilitySpec StartSpec(StartAbility);
 				m_AbilitySystemComponent->GiveAbility(StartSpec);
 			}
 
-			for (const auto& StartInputAbility : m_StartInputAbilities)
+			for (const auto& StartInputAbility : m_StartupCharacterDataObject->StartInputAbilities)
 			{
 				FGameplayAbilitySpec StartSpec(StartInputAbility.Value);
 				StartSpec.InputID = int32(StartInputAbility.Key);
 				m_AbilitySystemComponent->GiveAbility(StartSpec);
 			}
 
-
-			APlayerController* PlayerController = CastChecked<APlayerController>(NewController);
-			PlayerController->ConsoleCommand(TEXT("showdebug abilitysystem"));
-
-
-
-			// Passive Ability Setting		
-			for (const auto& PassiveAbility : m_PassiveAbilities)
-			{
-				FGameplayAbilitySpec PassiveSpec(PassiveAbility);
-				m_AbilitySystemComponent->GiveAbility(PassiveAbility);
-			}
+			// Skill Ability Grant
+			GrantSkillAbility(PCI->GetCombatMode());
 
 			// Play Effect
-			if (m_StartupEffects.IsEmpty() == false)
+			if (m_StartupCharacterDataObject->StartupEffects.IsEmpty() == false)
 			{
-				for (const auto& StartupEffect : m_StartupEffects)
+				for (const auto& StartupEffect : m_StartupCharacterDataObject->StartupEffects)
 				{
 					UGameplayEffect* EffectCDO =  StartupEffect->GetDefaultObject<UGameplayEffect>();
 					m_AbilitySystemComponent->ApplyGameplayEffectToSelf(EffectCDO,1.f, m_AbilitySystemComponent->MakeEffectContext());
 				}
 			}
+
+
+			APlayerController* PlayerController = CastChecked<APlayerController>(NewController);
+			PlayerController->ConsoleCommand(TEXT("showdebug abilitysystem"));
 
 
 			// Initialize Passive Tag
@@ -233,32 +227,43 @@ void AGASPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (m_AbilitySystemComponent != nullptr)
-	{
-		for (const auto& PassiveAbility : m_PassiveAbilities)
-		{
-			m_AbilitySystemComponent->TryActivateAbilityByClass(PassiveAbility);
-		}
-	}
+	// Init Gauge Widget
+	//m_GaugeBar->InitWidget();
+	//m_GaugeBar->SetDrawSize(m_GaugeBarToolSize);
 
-	// Play TargetSystem 
-	m_TargetSystemComponent->EnableTargetSystem();
+
 }
 
 void AGASPlayerCharacter::GASInputPressed(int32 InputID)
 {
+	if (InputID == 1 || InputID == 6)
+	{
+		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(this,JWTAG_EVENT_CHARACTER_PLAYSKILL, FGameplayEventData());
+	}
+
 	FGameplayAbilitySpec* Spec = m_AbilitySystemComponent->FindAbilitySpecFromInputID(InputID);
 	if (Spec != nullptr)
 	{
 		Spec->InputPressed = true;
+		Spec->InputID = InputID;
+		
+		// 어빌리티 활성화 처리
 		if (Spec->IsActive() == true)
 		{
 			m_AbilitySystemComponent->AbilitySpecInputPressed(*Spec);
 		}
 		else
 		{
-			m_AbilitySystemComponent->TryActivateAbility(Spec->Handle);
+			if (m_AbilitySystemComponent->TryActivateAbility(Spec->Handle) == false)
+			{
+				// 어빌리티 활성화 실패시.
+				if (Spec->Ability->AbilityTags.HasTagExact(JWTAG_CHARACTER_LINKEDACTION) == true)
+				{
+					m_LinkedActionComponent->AddAction(InputID);
+				}
+			}
 		}
+
 	}
 }
 
@@ -268,6 +273,8 @@ void AGASPlayerCharacter::GASInputReleased(int32 InputID)
 	if (Spec != nullptr)
 	{
 		Spec->InputPressed = false;
+		Spec->InputID = InputID;
+		
 		if (Spec->IsActive() == true)
 		{
 			m_AbilitySystemComponent->AbilitySpecInputReleased(*Spec);
@@ -275,6 +282,25 @@ void AGASPlayerCharacter::GASInputReleased(int32 InputID)
 	}
 }
 
+void AGASPlayerCharacter::GASInputConfirm(int32 InputID)
+{
+	// 타겟팅 중 태그를 하나 만들어서 그상황에서만 실행되도록 수정 필요 
+	if (m_AbilitySystemComponent != nullptr)
+	{
+		m_AbilitySystemComponent->LocalInputConfirm();
+	}
+}
+
+void AGASPlayerCharacter::GASInputCancel(int32 InputID)
+{
+	// 타겟팅 중 태그를 하나 만들어서 그상황에서만 실행되도록 수정 필요 
+	if (m_AbilitySystemComponent != nullptr)
+	{
+		m_AbilitySystemComponent->LocalInputCancel();
+	}
+}
+
+/*
 void AGASPlayerCharacter::GASInputQuateMove(const FVector2D& Value, int32 InputID)
 {
 	if (Value.IsNearlyZero() == true)
@@ -322,10 +348,25 @@ void AGASPlayerCharacter::GASInputQuateMove(const FVector2D& Value, int32 InputI
 	}
 
 }
-
+*/
 void AGASPlayerCharacter::OnOutOfHealth()
 {
+	// 어트리뷰트에서 이미 부여하고 있어서 제거한다.
+	//if (m_AbilitySystemComponent != nullptr)
+	//{
+	//	m_AbilitySystemComponent->AddLooseGameplayTag(JWTAG_CHARACTER_ISDEAD);
+	//}
+	// AnimInstance의 델리게이트를 바인딩하기
+	CastChecked<IAnimNotifyInterface>(GetMesh()->GetAnimInstance())->GetDeathPoint().AddUObject(this, &AGASPlayerCharacter::DeathEnded);
+
 	SetDead();
+}
+
+void AGASPlayerCharacter::DeathEnded()
+{
+	// 여기서 Death 모션이 끝나고 일어날 일들을 짜주면 된다. 
+	CastChecked<IPlayerControllerInterface>(GetController())->ToggleDeathWidget();
+
 }
 
 #pragma region Equipment Interface
@@ -333,7 +374,7 @@ void AGASPlayerCharacter::Equip(EEquipmentSocketName SocketName, EEquipmentType 
 {
 	ECombatMode CurrentCombatMode = ECombatMode(CastChecked<IPlayerControllerInterface>(GetController())->GetCombatMode());
 	FString TargetSocket = m_EquipmentSocketNames[SocketName].ToString();
-
+	FGameplayTag EquipmentTag;
 	// (임시) 하드코딩으로 되어 있어서 수정이 필요하다 . 
 	if (CurrentCombatMode == ECombatMode::IdleMode)
 	{
@@ -347,10 +388,12 @@ void AGASPlayerCharacter::Equip(EEquipmentSocketName SocketName, EEquipmentType 
 		if(SocketName == EEquipmentSocketName::WeaponSocketR)
 		{
 			Type = EEquipmentType::Sword;		
+			EquipmentTag = JWTAG_PLAYER_WEAPON_SWORD;
 		}
 		else if (SocketName == EEquipmentSocketName::WeaponSocketL)
 		{
 			Type = EEquipmentType::Shield;
+			EquipmentTag = JWTAG_PLAYER_WEAPON_SHIELD;
 		}
 	}
 	else if (CurrentCombatMode == ECombatMode::RangeMode)
@@ -359,6 +402,7 @@ void AGASPlayerCharacter::Equip(EEquipmentSocketName SocketName, EEquipmentType 
 		if (SocketName == EEquipmentSocketName::WeaponSocketL)
 		{
 			Type = EEquipmentType::Bow;
+			EquipmentTag = JWTAG_PLAYER_WEAPON_BOW;
 		}
 	}
 	else if (CurrentCombatMode == ECombatMode::DualBladeMode)
@@ -366,11 +410,13 @@ void AGASPlayerCharacter::Equip(EEquipmentSocketName SocketName, EEquipmentType 
 		TargetSocket += FString(TEXT("_DualBlade"));
 		if (SocketName == EEquipmentSocketName::WeaponSocketR)
 		{
-			Type = EEquipmentType::DualBladeL;
+			Type = EEquipmentType::DualBladeR;
+			EquipmentTag = JWTAG_PLAYER_WEAPON_DUALBLADE_R;
 		}
 		else if (SocketName == EEquipmentSocketName::WeaponSocketL)
 		{
-			Type = EEquipmentType::DualBladeR;
+			Type = EEquipmentType::DualBladeL;
+			EquipmentTag = JWTAG_PLAYER_WEAPON_DUALBLADE_L;
 		}
 	}
 
@@ -395,43 +441,8 @@ void AGASPlayerCharacter::Equip(EEquipmentSocketName SocketName, EEquipmentType 
 		}
 	}
 	
-	/*
-	ECombatMode CurrentCombatMode = ECombatMode(CastChecked<IPlayerControllerInterface>(GetController())->GetCombatMode());
-
-	TSoftObjectPtr<USkeletalMesh> MeshAsset;
-	FString TargetSocket =  m_EquipmentSocketNames[SocketName].ToString();
-
-	// (임시) 하드코딩으로 되어 있어서 수정이 필요하다 . 
-	if (CurrentCombatMode == ECombatMode::IdleMode)
-	{
-		MeshAsset = m_IdleWeaponMeshes[SocketName];
-		TargetSocket += FString(TEXT("_Idle"));
-	}
-	else if (CurrentCombatMode == ECombatMode::MeleeMode)
-	{
-		MeshAsset = m_MeleeWeaponMeshes[SocketName];
-		TargetSocket += FString(TEXT("_Melee"));
-	}
-	else if (CurrentCombatMode == ECombatMode::RangeMode)
-	{
-		MeshAsset = m_RangeWeaponMeshes[SocketName];
-		TargetSocket += FString(TEXT("_Range"));
-	}
-
-	if (MeshAsset.IsNull() == false)
-	{
-		USkeletalMeshComponent* SkelComp = GetMesh();
-		FTransform SocketRelativeTransform = SkelComp->GetSocketTransform(*TargetSocket, RTS_ParentBoneSpace);
-
-
-		USkeletalMesh* LoadedMesh = MeshAsset.LoadSynchronous();
-		m_EquipmentMeshComponents[SocketName]->SetSkeletalMesh(LoadedMesh);
-		m_EquipmentMeshComponents[SocketName]->SetRelativeTransform(SocketRelativeTransform);
-		m_EquipmentMeshComponents[SocketName]->AttachToComponent(SkelComp, FAttachmentTransformRules::KeepRelativeTransform, m_EquipmentSocketNames[SocketName]);
-		m_EquipmentMeshComponents[SocketName]->SetHiddenInGame(false);
-		m_IsEquippedList.SetEquipped(SocketName, true);
-	}
-	*/
+	//(임시) 여기서 현재 무기를 세팅해주는게 정확히 맞는 타이밍인지 한번 더 고려해보자.
+	m_PlayerCombatComponent->AddCurrentEquippedWeapon(Type, EquipmentTag);
 
 }
 
@@ -487,8 +498,6 @@ void AGASPlayerCharacter::UnEquip(EEquipmentSocketName SocketName, EEquipmentTyp
 		}
 	}
 
-
-
 	//m_EquipmentMeshComponents[SocketName]->SetSkeletalMesh(nullptr);
 	//m_EquipmentMeshComponents[SocketName]->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
 	//m_EquipmentMeshComponents[SocketName]->SetHiddenInGame(true);
@@ -497,6 +506,37 @@ void AGASPlayerCharacter::UnEquip(EEquipmentSocketName SocketName, EEquipmentTyp
 
 #pragma endregion
 
+void AGASPlayerCharacter::PlayDamageFont(float DamageAmount, FVector HitPoint)
+{
+	// Spawn DamageFont				// 데미지 폰트가 먼저 세팅이 되어야 그다음에 데미지가 표현될거같다.
+	if (m_DamageFontClass != nullptr)
+	{
+		// Socket 오버헤드가 존재해야한다. 
+		// 0번째 플레이어 컨트롤러에 붙이고 있다. 
+		FVector2D HitPoint2D;
+		//FVector OverHead = CastChecked<ACharacter>(HitResult.GetActor())->GetMesh()->GetSocketLocation(TEXT("OverHead"));
+		if (UGameplayStatics::ProjectWorldToScreen(UGameplayStatics::GetPlayerController(GetWorld(), 0), HitPoint, HitPoint2D))
+		{
+			HitPoint2D.X += FMath::RandRange(-10.f, 10.f);
+			HitPoint2D.Y += FMath::RandRange(-10.f, 10.f);
+
+			UDamageFontWidget* DF = CreateWidget<UDamageFontWidget>(GetWorld(), m_DamageFontClass);
+			if (DF != nullptr)
+			{
+				DF->SetPositionInViewport(HitPoint2D, true);
+				DF->AddToViewport();
+
+				DF->InitializeDamageFont(DamageAmount); // Miss 처리
+				DF->SetAbilitySystemComponent(this);
+				DF->PlayDamageFont();
+
+			}
+		}
+		// 필요하다면 위치나 데미지 값 전달
+		// 예: 캐릭터 위치에 따라 화면 좌표 변환 후 표시
+
+	}
+}
 
 #pragma region GameplayTag Function
 const FGameplayTag AGASPlayerCharacter::GetCombatModeTag() const
@@ -517,13 +557,81 @@ const FGameplayTag AGASPlayerCharacter::GetCombatModeTag() const
 	}
 	return FGameplayTag::EmptyTag;
 }
+#pragma endregion
+
+#pragma region PawnCombat Interface
 UPawnCombatComponent* AGASPlayerCharacter::GetPawnCombatComponent() const
 {
 	return m_PlayerCombatComponent;
 }
 #pragma endregion
 
-void AGASPlayerCharacter::SetRangeGaugeBar(bool bVisible)
+#pragma region Ability Management Interface
+void AGASPlayerCharacter::GrantSkillAbility(uint8 CombatMode)
+{
+	if (m_AbilitySystemComponent == nullptr) return;
+	if (m_StartupCharacterSkillDataObject.Contains(ECombatMode(CombatMode)) == false)
+	{
+		m_StartupCharacterSkillDataObject.Add(ECombatMode(CombatMode), m_StartupCharacterSkillData[ECombatMode(CombatMode)].LoadSynchronous());
+	}
+
+	// Grant Ability
+	for (const auto& StartSkillAbility : m_StartupCharacterSkillDataObject[ECombatMode(CombatMode)]->StartAbilities)
+	{
+		FGameplayAbilitySpec StartSpec(StartSkillAbility);
+		m_CurrentSkillAbilityList.SkillAbilitySpecHandles.Add(m_AbilitySystemComponent->GiveAbility(StartSpec));
+
+	}
+	for (const auto& StartSkillInputAbility : m_StartupCharacterSkillDataObject[ECombatMode(CombatMode)]->StartInputAbilities)
+	{
+		FGameplayAbilitySpec StartSpec(StartSkillInputAbility.Value);
+		StartSpec.InputID = int32(StartSkillInputAbility.Key);
+		m_CurrentSkillAbilityList.InputSkillAbilitySpecHandles.Add(m_AbilitySystemComponent->GiveAbility(StartSpec));
+	}
+
+	// Grant Effect
+	if (m_StartupCharacterSkillDataObject[ECombatMode(CombatMode)]->StartupEffects.IsEmpty() == false)
+	{
+		for (const auto& SkillEffect : m_StartupCharacterSkillDataObject[ECombatMode(CombatMode)]->StartupEffects)
+		{
+			UGameplayEffect* EffectCDO = SkillEffect->GetDefaultObject<UGameplayEffect>();
+			m_CurrentSkillAbilityList.StartupEffectSpecHandles.Add(m_AbilitySystemComponent->ApplyGameplayEffectToSelf(EffectCDO, 1.f, m_AbilitySystemComponent->MakeEffectContext()));
+		}
+	}
+
+
+}
+
+void AGASPlayerCharacter::RemoveSkillAbility()
+{
+	if (m_AbilitySystemComponent == nullptr) return;
+
+	TArray<FGameplayAbilitySpecHandle>& SkillAbilitySpecHandles = m_CurrentSkillAbilityList.SkillAbilitySpecHandles;
+	for (const FGameplayAbilitySpecHandle& Handle : SkillAbilitySpecHandles)
+	{
+		m_AbilitySystemComponent->ClearAbility(Handle);
+	}
+	TArray<FGameplayAbilitySpecHandle>& InputSkillAbilitySpecHandles = m_CurrentSkillAbilityList.InputSkillAbilitySpecHandles;
+	for (const FGameplayAbilitySpecHandle& Handle : InputSkillAbilitySpecHandles)
+	{
+		m_AbilitySystemComponent->ClearAbility(Handle);
+	}
+	TArray<FActiveGameplayEffectHandle>& EffectSpecHandles = m_CurrentSkillAbilityList.StartupEffectSpecHandles;
+	for (const FActiveGameplayEffectHandle& Handle : EffectSpecHandles)
+	{
+		m_AbilitySystemComponent->RemoveActiveGameplayEffect(Handle);
+	}
+
+}
+
+void AGASPlayerCharacter::ChangeSkillAbility(uint8 CombatMode)
+{
+	RemoveSkillAbility();
+	GrantSkillAbility(CombatMode);
+}
+#pragma endregion
+
+void AGASPlayerCharacter::SetRangeGaugeBar_Implementation(bool bVisible)
 {
 	 m_RangeGaugeBar->SetVisibility(bVisible); 
 }

@@ -7,11 +7,12 @@
 #include "Interface/AnimNotifyInterface.h"
 #include "Header/GlobalEnum.h"
 #include "GameplayTagContainer.h"
+#include "GameplayEffectTypes.h"
 #include "AnimInstanceBase.generated.h"
 
 class ACharacter;
 class UCharacterMovementComponent;
-
+class UAbilitySystemComponent;
 class UComboActionData;
 
 /**
@@ -25,7 +26,12 @@ class PROJECTJW_API UAnimInstanceBase : public UAnimInstance, public IAnimNotify
 
 public:
 	UAnimInstanceBase();
+	virtual void InitializeWithAbilitySystem(UAbilitySystemComponent* ASC);
+
 protected:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(FDataValidationContext& Context)const override;
+#endif // WITH_EDITOR
 	virtual void NativeInitializeAnimation() override;
 	virtual void NativeUpdateAnimation(float DeltaSeconds) override;
 
@@ -54,9 +60,8 @@ public:
 	virtual void BindEndSection(FOnEndSection Delegate)override;
 	virtual void BindShootPoint(FOnShootPoint Delegate)override;
 	virtual void BindNotifyPoint(FOnNotifyPoint Delegate)override;
-
-
-
+	
+	virtual FOnDeathPoint& GetDeathPoint()override {return OnDeathPoint;}
 
 #pragma region Delegate Section
 protected:
@@ -69,13 +74,15 @@ protected:
 	UFUNCTION()
 	void AnimNotify_NotifyPoint() { OnNotifyPoint.Broadcast(); }
 
-
+	UFUNCTION()
+	void AnimNotify_DeathPoint() { OnDeathPoint.Broadcast(); }
 
 protected:
 	FOnEndMove OnEndMove;
 	FOnEndSection OnEndSection;
 	FOnShootPoint OnShootPoint;
 	FOnNotifyPoint OnNotifyPoint;
+	FOnDeathPoint OnDeathPoint;
 #pragma endregion
 
 #pragma region Property Section
@@ -141,4 +148,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Attack, Meta = (AllowPrivateAccess = "true"))
 	TArray<TObjectPtr<UComboActionData>> m_ComboActionDatas;
 
+	// Gameplay tags that can be mapped to blueprint variables. The variables will automatically update as the tags are added or removed.
+	// These should be used instead of manually querying for the gameplay tags.
+	UPROPERTY(EditDefaultsOnly, Category = "GameplayTags")
+	FGameplayTagBlueprintPropertyMap GameplayTagPropertyMap;
 };

@@ -21,29 +21,36 @@ public class AbilitySystemJW : ModuleRules
             "GameplayTags",
             "MotionWarping",
             "AIModule",
+            "Niagara", 
+            "NavigationSystem",
         });
 
         PrivateIncludePaths.AddRange(new string[]
        {
             "AbilitySystemJW",
-            "AbilitySystemJW/Default",
+            //"AbilitySystemJW/Default",
             "AbilitySystemJW/Data",
             "AbilitySystemJW/Interface",
             "AbilitySystemJW/Header",
             "AbilitySystemJW/Prop",
-            "AbilitySystemJW/Tag",
-            "AbilitySystemJW/GA",
-            "AbilitySystemJW/GA/Task",
-            "AbilitySystemJW/GA/TargetActor",
-            "AbilitySystemJW/GA/Effect",
-            "AbilitySystemJW/GC",
             "AbilitySystemJW/Animation",
             "AbilitySystemJW/Character",
-            "AbilitySystemJW/CharacterComponents",
-            "AbilitySystemJW/Attribute",
+            "AbilitySystemJW/Components",
             "AbilitySystemJW/UI",
+            "AbilitySystemJW/Notify",
+            "AbilitySystemJW/Items",
+            
+            "AbilitySystemJW/AbilitySystem",
+            "AbilitySystemJW/AbilitySystem/GA",
+            "AbilitySystemJW/AbilitySystem/GE",
+            "AbilitySystemJW/AbilitySystem/GC",
+            "AbilitySystemJW/AbilitySystem/Attribute",
+            "AbilitySystemJW/AbilitySystem/AbilityTask",
+            "AbilitySystemJW/AbilitySystem/TargetActor",
+            "AbilitySystemJW/AbilitySystem/ExecCalc",       
 
 
+            "AbilitySystemJW/AI",
 
 
        });

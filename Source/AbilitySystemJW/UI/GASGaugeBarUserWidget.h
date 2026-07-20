@@ -7,6 +7,7 @@
 #include "GameplayEffectTypes.h"
 #include "GASGaugeBarUserWidget.generated.h"
 
+class UOverlay;
 class UProgressBar;
 class UTextBlock;
 
@@ -17,9 +18,11 @@ UCLASS()
 class ABILITYSYSTEMJW_API UGASGaugeBarUserWidget : public UGASUserWidget
 {
 	GENERATED_BODY()
-protected:
+public:
+	UGASGaugeBarUserWidget();
 	virtual void SetAbilitySystemComponent(AActor* InOwner) override;
 
+protected:
 	virtual void OnHPChanged(const FOnAttributeChangeData& ChangeData);
 	virtual void OnMaxHPChanged(const FOnAttributeChangeData& ChangeData);
 	virtual void OnMPChanged(const FOnAttributeChangeData& ChangeData);
@@ -33,7 +36,25 @@ protected:
 	void UpdateMpBar();
 	void UpdateSpBar();
 
+public:
+	UFUNCTION(BlueprintCallable)
+	void SetVisibleHPBar(bool bVisible) { m_VisibleHP = bVisible; }
+	UFUNCTION(BlueprintCallable)
+	void SetVisibleMPBar(bool bVisible) { m_VisibleMP = bVisible; }
+	UFUNCTION(BlueprintCallable)
+	void SetVisibleSPBar(bool bVisible) { m_VisibleSP = bVisible; }
+
+
+
 protected:
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UOverlay> OverlayHP;
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UOverlay> OverlayMP;
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UOverlay> OverlaySP;
+
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UProgressBar> HpBar;
 	UPROPERTY(meta = (BindWidget))
@@ -60,4 +81,9 @@ protected:
 	FLinearColor m_SPColor = FLinearColor::Yellow;
 
 	FLinearColor m_InvinsibleColor = FLinearColor(0.4f,0.0f,0.6f,1.0f);
+
+	uint8 m_VisibleHP :1;
+	uint8 m_VisibleMP :1;
+	uint8 m_VisibleSP :1;
+
 };

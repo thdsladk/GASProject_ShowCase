@@ -5,8 +5,8 @@
 #include "AbilitySystemBlueprintLibrary.h"
 
 UAnimNotify_GASAttackHitCheck::UAnimNotify_GASAttackHitCheck()
+	: m_ComboAttackLevel(1.0f)
 {
-	m_ComboAttackLevel = 1.0f;
 }
 
 FString UAnimNotify_GASAttackHitCheck::GetNotifyName_Implementation() const
@@ -27,6 +27,7 @@ void UAnimNotify_GASAttackHitCheck::Notify(USkeletalMeshComponent* MeshComp, UAn
 			PayloadData.EventMagnitude = m_ComboAttackLevel;
 			PayloadData.Instigator = OwnerActor;
 			PayloadData.TargetTags.AddTag(m_InflictedStatusTag);
+			PayloadData.TargetTags.AddTag(m_SkillConfirmTag);
 			UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(OwnerActor, m_TriggerGameplayTag, PayloadData);
 		}
 	}

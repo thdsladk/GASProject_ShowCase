@@ -1,16 +1,19 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "FunctionLibrary/GASFunctionLibrary.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "Interface/PawnCombatInterface.h"
 #include "GenericTeamAgentInterface.h"
 #include "Kismet/KismetMathLibrary.h"
-#include "Tag/JWGameplayTag.h"
+#include "Header/JWGameplayTag.h"
 #include "AbilitySystemComponent.h"
 
+#include "Engine/OverlapResult.h"
+
 #include "Components/CapsuleComponent.h"
-#include "GameFramework/Character.h"
+#include "GameFramework/Pawn.h"
+#include "Game/ProjectJWGameMode.h"
+#include "MotionWarpingComponent.h"
 
 UAbilitySystemComponent* UGASFunctionLibrary::NativeGetASCFromActor(AActor* InActor)
 {
@@ -57,7 +60,11 @@ void UGASFunctionLibrary::BP_DoesActorHaveTag(AActor* InActor, FGameplayTag TagT
 
 UPawnCombatComponent* UGASFunctionLibrary::NativeGetPawnCombatComponentFromActor(AActor* InActor)
 {
-    check(InActor);
+    //check(InActor);
+    if(InActor == nullptr)
+    {
+        return nullptr;
+    }
 
     if (IPawnCombatInterface* PawnCombatInterface = Cast<IPawnCombatInterface>(InActor))
     {
@@ -116,96 +123,3 @@ FGameplayTag UGASFunctionLibrary::ComputeHitReactDirectionTag(AActor* InAttacker
 
     return FGameplayTag();
 }
-
-bool UGASFunctionLibrary::CheckCollisionTrace_SweepSingleByChannel(AActor* SourceActor, float Range, FCollisionShape Collision, ECollisionChannel TraceChannel, FHitResult& OutHitResult, FName TraceTag)
-{
-    ACharacter* Character = CastChecked<ACharacter>(SourceActor);
-
-    FCollisionQueryParams Params(SCENE_QUERY_STAT(TraceTag), false, Character);
-    const FVector Forward = Character->GetActorForwardVector();
-    const FVector Start = Character->GetActorLocation() + Forward * Character->GetCapsuleComponent()->GetScaledCapsuleRadius();
-    const FVector End = Start + Forward * Range;
-
-    bool HitDetected = Character->GetWorld()->SweepSingleByChannel(OutHitResult, Start, End, FQuat::Identity, TraceChannel, Collision, Params);
-
-    return HitDetected;
-}
-
-void UGASFunctionLibrary::Debug_SweepSingleByChannel(AActor* SourceActor, float Range, FCollisionShape Collision, bool HitDetected)
-{
-    ACharacter* Character = CastChecked<ACharacter>(SourceActor);
-
-    const FVector Forward = Character->GetActorForwardVector();
-    const FVector Start = Character->GetActorLocation() + Forward * Character->GetCapsuleComponent()->GetScaledCapsuleRadius();
-    const FVector End = Start + Forward * Range;
-
-
-    switch (Collision.ShapeType)
-    {
-        case ECollisionShape::Sphere :
-        {
-            FVector SphereOrigin = Start + (End - Start) * 0.5f;
-            float SphereRadius = Collision.GetSphereRadius(); 
-            FColor DrawColor = HitDetected ? FColor::Green : FColor::Red;
-
-            DrawDebugSphere(
-                Character->GetWorld(),
-                SphereOrigin,
-                SphereRadius,
-                16,                // 세그먼트 수 (디버그용)
-                DrawColor,
-                false,
-                5.0f
-            );
-
-            break;
-        }
-        case ECollisionShape::Box:
-        {
-            FVector BoxOrigin = Start + (End - Start) * 0.5f;
-            FVector BoxExtent = Collision.GetBox(); 
-            FColor DrawColor = HitDetected ? FColor::Green : FColor::Red;
-
-            DrawDebugBox(
-                Character->GetWorld(),
-                BoxOrigin,
-                BoxExtent,
-                FRotationMatrix::MakeFromZ(Forward).ToQuat(),
-                DrawColor,
-                false,
-                5.0f
-            );
-
-            break;
-        }
-        case ECollisionShape::Capsule:
-        {
-            FVector CapsuleOrigin = Start + (End - Start) * 0.5f;
-            float CapsuleHalfHeight = Range * 0.5f;
-            FColor DrawColor = HitDetected ? FColor::Green : FColor::Red;
-
-            DrawDebugCapsule(
-                Character->GetWorld(),
-                CapsuleOrigin, 
-                CapsuleHalfHeight, 
-                Collision.GetCapsuleRadius(), 
-                FRotationMatrix::MakeFromZ(Forward).ToQuat(), 
-                DrawColor, 
-                false, 
-                5.0f
-            );
-            break;
-        }
-        default :
-        {
-            // 여기로 들어오면 잘못 넣은 경우.
-            // 로그를 남기자 
-            ensure(false);
-            break;
-        }
-    }
-
-
-
-}
-

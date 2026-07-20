@@ -3,7 +3,7 @@
 
 #include "Character/CharacterBase.h"
 
-#include "GameFramework/CharacterMovementComponent.h"
+#include "Components/JWMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Animation/AnimInstanceBase.h"
@@ -11,15 +11,15 @@
 #include "Data/DA_CollisionTeam.h"
 #include "Physics/JWCollision.h"
 #include "MotionWarpingComponent.h"
+#include "NiagaraComponent.h"
 
-
-
-// Sets default values
-ACharacterBase::ACharacterBase()
+ACharacterBase::ACharacterBase(const FObjectInitializer& ObjectInitializer)
+	:Super(ObjectInitializer.SetDefaultSubobjectClass<UJWMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
- 	// Set this character to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = false;
 	
+	// Set this character to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
+	PrimaryActorTick.bCanEverTick = false;
+
 	// Set size for collision capsule
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
 
@@ -41,8 +41,15 @@ ACharacterBase::ACharacterBase()
 	GetCharacterMovement()->BrakingDecelerationWalking = 2000.f;
 
 	m_MotionWarpingComponent = CreateDefaultSubobject<UMotionWarpingComponent>(TEXT("MontionWarpingComponent"));
+	m_GhostTrailNiagaraSystem = CreateDefaultSubobject<UNiagaraComponent>(TEXT("NiagaraComponent"));
+	m_FootStepNiagaraSystem = CreateDefaultSubobject<UNiagaraComponent>(TEXT("FootStepNiagaraComponent"));
+	
+	m_MotionWarpingComponent->ComponentTags.Add(TEXT("MontionWarpingComponent"));
+	m_GhostTrailNiagaraSystem->ComponentTags.Add(TEXT("NiagaraComponent"));
+	m_FootStepNiagaraSystem->ComponentTags.Add(TEXT("FootStepNiagaraComponent"));
 
-
+	// Init Flags
+	m_HasRootMotion = false;
 
 }
 
@@ -51,7 +58,11 @@ void ACharacterBase::BeginPlay()
 {
 	Super::BeginPlay();
 	
-
+	if (m_HasRootMotion == false && m_MotionWarpingComponent != nullptr)
+	{
+		m_MotionWarpingComponent->DestroyComponent();
+		m_MotionWarpingComponent = nullptr;
+	}
 }
 
 void ACharacterBase::PostInitializeComponents()
@@ -69,13 +80,6 @@ void ACharacterBase::PostInitializeComponents()
 		// (추측) CastChecked를 했었지만... 에디터에서 생성할때는 아마도 프로토 타입을 만들때는 GetMesh가 없어서 그때는 터지는 거같다..
 	}
 }
-
-// Called every frame
-//void ACharacterBase::Tick(float DeltaTime)
-//{
-//	Super::Tick(DeltaTime);
-//
-//}
 
 // Called to bind functionality to input
 void ACharacterBase::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -133,6 +137,11 @@ void ACharacterBase::QuaterMove(FVector2D Value)
 	FVector MoveDirection = FVector(Value.X, Value.Y, 0.0f);
 	GetController()->SetControlRotation(FRotationMatrix::MakeFromX(MoveDirection).Rotator());
 	AddMovementInput(MoveDirection, MovementVectorSize);
+}
+
+void ACharacterBase::WhealInput(const float& Value)
+{
+
 }
 
 void ACharacterBase::RotateToInterp(FVector2D Value, float InterpSpeed)
@@ -198,6 +207,23 @@ ECollisionChannel ACharacterBase::GetHostileCollisionTeambyChannel()
 	return ECollisionChannel(uint8(m_CollisionTeamData->HostileCollision) + uint8(CChannel::JWPlayerAttack));
 }
 
+void ACharacterBase::ToggleGhostTrail()
+{
+	if (m_GhostTrailNiagaraSystem != nullptr)
+	{
+		m_GhostTrailNiagaraSystem->ToggleActive();
+	}
+}
+
+bool ACharacterBase::IsActiveGhostTrail()
+{
+	if (m_GhostTrailNiagaraSystem != nullptr)
+	{
+		return m_GhostTrailNiagaraSystem->IsActive();
+	}
+	return false;
+}
+
 void ACharacterBase::SetDead()
 {
 	GetCharacterMovement()->SetMovementMode(EMovementMode::MOVE_None);
@@ -210,4 +236,5 @@ void ACharacterBase::PlayDeadMontage()
 	m_AnimInstance->StopAllMontages(0.0f);
 	m_AnimInstance->PlayDeadMontage(1.0f);
 }
+
 

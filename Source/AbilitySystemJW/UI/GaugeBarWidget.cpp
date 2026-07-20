@@ -5,8 +5,8 @@
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "AbilitySystemComponent.h"
-#include "Attribute/CharacterAttributeSet.h"
-#include "Tag/JWGameplayTag.h"
+#include "AbilitySystem/Attribute/CharacterAttributeSet.h"
+#include "Header/JWGameplayTag.h"
 
 
 void UGaugeBarWidget::SetAbilitySystemComponent(AActor* InOwner)
@@ -15,8 +15,8 @@ void UGaugeBarWidget::SetAbilitySystemComponent(AActor* InOwner)
 
 	if (m_AbilitySystemComponent != nullptr)
 	{
-		m_AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UCharacterAttributeSet::GetHealthAttribute()).AddUObject(this, &UGaugeBarWidget::OnGaugeChanged);
-		m_AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UCharacterAttributeSet::GetMaxHealthAttribute()).AddUObject(this, &UGaugeBarWidget::OnMaxGaugehanged);
+		m_AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UCharacterAttributeSet::GetChargeGaugeAttribute()).AddUObject(this, &UGaugeBarWidget::OnGaugeChanged);
+		m_AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UCharacterAttributeSet::GetMaxChargeGaugeAttribute()).AddUObject(this, &UGaugeBarWidget::OnMaxGaugehanged);
 		//GaugeBar->SetFillColorAndOpacity(mGaugeColor);
 
 

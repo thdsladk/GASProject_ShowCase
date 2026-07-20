@@ -2,6 +2,7 @@
 
 
 #include "Animation/AnimInstanceBase.h"
+#include "AbilitySystemGlobals.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Interface/PlayerControllerInterface.h"
@@ -19,6 +20,32 @@ UAnimInstanceBase::UAnimInstanceBase()
 	m_CombatModeMontages.Reset(uint8(ECombatMode::End));
 }
 
+void UAnimInstanceBase::InitializeWithAbilitySystem(UAbilitySystemComponent* ASC)
+{
+	check(ASC);
+	GameplayTagPropertyMap.Initialize(this, ASC);
+}
+
+EDataValidationResult UAnimInstanceBase::IsDataValid(FDataValidationContext& Context) const
+{
+	// 부모 클래스 검증 먼저 실행
+	EDataValidationResult Result = Super::IsDataValid(Context);
+
+	// GameplayTagPropertyMap 검증
+	EDataValidationResult TagResult = GameplayTagPropertyMap.IsDataValid(this,Context);
+
+	// 최종 결과는 두 결과 중 더 심각한 수준을 반환
+	if (Result == EDataValidationResult::Invalid || TagResult == EDataValidationResult::Invalid)
+	{
+		return EDataValidationResult::Invalid;
+	}
+	if (Result == EDataValidationResult::Valid && TagResult == EDataValidationResult::Valid)
+	{
+		return EDataValidationResult::Valid;
+	}
+	return EDataValidationResult::NotValidated;
+}
+
 void UAnimInstanceBase::NativeInitializeAnimation()
 {
 	Super::NativeInitializeAnimation();
@@ -26,6 +53,10 @@ void UAnimInstanceBase::NativeInitializeAnimation()
 	m_Owner = Cast<ACharacter>(GetOwningActor());
 	if (m_Owner != nullptr)
 	{
+		if (UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(m_Owner))
+		{
+			InitializeWithAbilitySystem(ASC);
+		}
 		m_Movement = m_Owner->GetCharacterMovement();
 	}
 }

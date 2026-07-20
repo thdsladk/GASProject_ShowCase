@@ -7,7 +7,7 @@
 #include "WidgetInterface.generated.h"
 
 // This class does not need to be modified.
-UINTERFACE(MinimalAPI)
+UINTERFACE(MinimalAPI,Blueprintable)
 class UWidgetInterface : public UInterface
 {
 	GENERATED_BODY()
@@ -23,6 +23,9 @@ class ABILITYSYSTEMJW_API IWidgetInterface
 
 	// Add interface functions to this class. This is the class that will be inherited to implement this interface.
 public:
-	virtual void SetRangeGaugeBar(bool bVisible) = 0;
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Widget")
+	void SetRangeGaugeBar(bool bVisible);
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Widget")
+	void SetVisibleGaugeBar(bool bVisible);
 
 };

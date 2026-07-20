@@ -17,7 +17,8 @@ class PROJECTJW_API APlayerCharacter : public ACharacterBase
 	GENERATED_BODY()
 
 public:
-	APlayerCharacter();
+	APlayerCharacter(const FObjectInitializer& ObjectInitializer);
+
 protected:
 	// APawn interface
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -51,6 +52,7 @@ public:
 	virtual void ShoulderMove(const FVector2D& Value)override;
 	virtual void ShoulderLook(const FVector2D& Value)override;
 	virtual void QuaterMove(FVector2D Value)override;
+	virtual void WhealInput(const float& Value)override;
 
 	virtual void RotateToInterp(FVector2D Value, float InterpSpeed = 720.f);
 public:
@@ -85,6 +87,9 @@ protected:
 #pragma endregion
 
 protected:
+
+	UPROPERTY(EditAnywhere, Category = "MouseWheal")
+	float m_WhealScale;
 
 	float m_OriginCameraLagSpeed;
 

@@ -26,6 +26,7 @@ public:
 	virtual void ShoulderMove(const FVector2D& Value) = 0;
 	virtual void ShoulderLook(const FVector2D& Value) = 0;
 	virtual void QuaterMove(FVector2D Value) = 0;
+	virtual void WhealInput(const float& Value) = 0;
 
 	virtual void ReleaseMove(const FVector2D Value) = 0;
 

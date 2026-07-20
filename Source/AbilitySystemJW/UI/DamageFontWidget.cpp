@@ -3,12 +3,13 @@
 #include "UI/DamageFontWidget.h"
 #include "Components/TextBlock.h"
 #include "AbilitySystemComponent.h"
-#include "Attribute/CharacterAttributeSet.h"
+#include "AbilitySystem/Attribute/CharacterAttributeSet.h"
 #include "TimerManager.h"
 #include "Engine/World.h"
 
 UDamageFontWidget::UDamageFontWidget()
-	:m_IsPlay(false)
+	: m_IsPlay(false)
+	, m_IsMissed(false)
 {
 }
 
@@ -16,19 +17,34 @@ void UDamageFontWidget::SetAbilitySystemComponent(AActor* InOwner)
 {
 	Super::SetAbilitySystemComponent(InOwner);
 
-	if (m_AbilitySystemComponent != nullptr)
-	{
-		m_AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UCharacterAttributeSet::GetDamageAttribute()).AddUObject(this, &UDamageFontWidget::OnTextBlockChanged);
-	}
-
 	SetVisibility(ESlateVisibility::Hidden);
-
+	
 }
 
 void UDamageFontWidget::InitializeDamageFont(float InDamage) 
 {
+	if (FMath::IsNearlyZero(InDamage) == true)
+	{
+		m_IsMissed = true;
+
+	}
+
 	m_CurrentDamage = InDamage; 
-	UpdateTextBlock(); 
+}
+
+void UDamageFontWidget::PlayDamageFont()
+{
+	if (m_IsPlay == false && Upper != nullptr)
+	{
+		SetVisibility(ESlateVisibility::Visible);
+
+		UpdateTextBlock();
+		
+		PlayAnimation(Upper);
+		m_IsPlay = true;
+		
+	}
+
 }
 
 void UDamageFontWidget::NativeConstruct()
@@ -56,32 +72,22 @@ void UDamageFontWidget::NativeDestruct()
 	Super::NativeDestruct();
 }
 
-void UDamageFontWidget::OnTextBlockChanged(const FOnAttributeChangeData& ChangeData)
-{
-	if (m_IsPlay == true) return;
-
-
-	m_CurrentDamage = ChangeData.NewValue;
-	if (m_CurrentDamage > 0.f)
-	{
-		SetVisibility(ESlateVisibility::Visible);
-		if (Upper != nullptr)
-		{
-			m_IsPlay = true;
-			PlayAnimation(Upper);
-		}
-		UpdateTextBlock();
-	}
-}
-
 void UDamageFontWidget::UpdateTextBlock()
 {
-	if (DamageText)
+	if (DamageText != nullptr)
 	{
-		FString GaugeString = FString::Printf(TEXT(" %.0f "), m_CurrentDamage);
-		DamageText->SetText(FText::FromString(GaugeString));
-		DamageText->SetColorAndOpacity(m_NormalColor);
-		m_CurrentDamage = 0.f;
+		if (m_IsMissed == true)
+		{
+			DamageText->SetText(FText::FromString(TEXT(" Miss ")));
+			DamageText->SetColorAndOpacity(m_MissColor);
+		}
+		else
+		{
+			FString GaugeString = FString::Printf(TEXT(" %.0f "), m_CurrentDamage);
+			DamageText->SetText(FText::FromString(GaugeString));
+			DamageText->SetColorAndOpacity(m_NormalColor);
+			//m_CurrentDamage = 0.f;
+		}
 	}
 }
 
@@ -93,11 +99,6 @@ void UDamageFontWidget::OnLifeTimeEnded()
 
 void UDamageFontWidget::CleanupAndRemove()
 {
-	if (m_AbilitySystemComponent != nullptr)
-	{
-		m_AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UCharacterAttributeSet::GetHealthAttribute()).Remove(m_DamageChangeHandle);
-	}
-
 	// 실제 위젯 제거
 	RemoveFromParent();
 }

@@ -13,9 +13,7 @@ UCLASS()
 class ABILITYSYSTEMJW_API UGASWidgetComponent : public UWidgetComponent
 {
 	GENERATED_BODY()
-	
-
-protected:
+public:
 	virtual void InitWidget()override;
 
 };

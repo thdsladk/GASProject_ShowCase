@@ -8,7 +8,8 @@
 #include "ProjectileBase.generated.h"
 
 class UProjectileMovementComponent;
-class UCapsuleComponent;
+//class UCapsuleComponent;
+class USphereComponent;
 class UGameplayEffect;
 class UUserWidget;
 
@@ -21,6 +22,7 @@ public:
 	// Sets default values for this actor's properties
 	AProjectileBase();
 	//virtual void Tick(float DeltaTime) override;
+	virtual void LifeSpanExpired() override;
 
 protected:
 	// Called when the game starts or when spawned
@@ -32,13 +34,19 @@ public:
 	// 발사 기능
 	void FireInDirection(const FVector& ShootDirection,float Power = 0.f);
 
+	UFUNCTION(BlueprintImplementableEvent, Category = "ProjectileEffect")
+	void PlayHitEffect();
 private:
 	// 충돌 처리 함수
 	UFUNCTION()
-	void OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor,
-		UPrimitiveComponent* OtherComp, FVector NormalImpulse,
-		const FHitResult& Hit);
-
+	void OnOverlapBegin(
+		UPrimitiveComponent* OverlappedComp,
+		AActor* OtherActor,
+		UPrimitiveComponent* OtherComp,
+		int32 OtherBodyIndex,
+		bool bFromSweep,
+		const FHitResult& SweepResult
+	);
 
 
 protected:
@@ -47,8 +55,10 @@ protected:
 	TObjectPtr<UProjectileMovementComponent> m_ProjectileMovement;
 
 	// 충돌 감지용 콜리전
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
-	TObjectPtr<UCapsuleComponent> m_CollisionComp;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<USphereComponent> m_CollisionComp;
+
+
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Arrow", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UStaticMeshComponent> m_MeshComp;
@@ -57,7 +67,7 @@ protected:
 
 	// 데미지 값 (Data Asset에서 세팅 가능)
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile")
-	float m_Damage = 20.f;
+	float m_Damage = 0.f;
 
 	// 수명
 	UPROPERTY(EditDefaultsOnly, Category = "Projectile")

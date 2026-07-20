@@ -14,6 +14,7 @@ class UAbilitySystemComponent;
 class UCharacterAttributeSet;
 class UGameplayEffect;
 class UGASWidgetComponent;
+class UGASGaugeBarUserWidget;
 class UDA_StartupNPCharacter;
 class UGameplayAbility;
 class UTargetSystemComponent;
@@ -27,20 +28,21 @@ class ABILITYSYSTEMJW_API AGASNPCharacter : public ANPCharacter, public IAbility
 {
 	GENERATED_BODY()
 public:
-	AGASNPCharacter();
+	AGASNPCharacter(const FObjectInitializer& ObjectInitializer);
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	virtual void PossessedBy(AController* NewController) override;
 
 #pragma region GetSet Functions
 public:
 	virtual UTargetSystemComponent* GetTargetSystemComponent() const override{ return m_TargetSystemComponent; }
+	virtual UPhysicsMotionSystemComponent* GetPhysicsMotionSystemComponent() const override { return m_PhysicsMotionSystemComponent; }
 
 #pragma endregion
 
 protected:
 	virtual void BeginPlay() override;
 
-
+	//virtual void Tick(float DeltaSeconds);
 public:
 	UFUNCTION()
 	virtual void OnOutOfHealth();
@@ -62,8 +64,19 @@ public:
 
 #pragma region Widget Interface
 public:
-	virtual void SetRangeGaugeBar(bool bVisible) override {}
+	virtual void SetRangeGaugeBar_Implementation(bool bVisible) override {}
+	virtual void SetVisibleGaugeBar_Implementation(bool bVisible) override;
+
 #pragma endregion
+
+#pragma region Damage Functions
+
+	virtual void PlayDamageFont(float DamageAmount, FVector HitPoint = FVector::ZeroVector)override;
+
+
+#pragma endregion
+
+
 
 protected:
 	UPROPERTY(EditAnywhere, Category = "Components|Ability")
@@ -74,6 +87,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|TargetSystem", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UTargetSystemComponent> m_TargetSystemComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|PhysicsMotionSystem", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UPhysicsMotionSystemComponent> m_PhysicsMotionSystemComponent;
 
 
 
@@ -92,10 +108,15 @@ protected:
 
 #pragma region Widget Components
 protected:
-	UPROPERTY(VisibleAnywhere, Category = "WidgetComp")
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|WidgetComp", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UGASWidgetComponent> m_GaugeBar;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Components|WidgetComp", meta = (AllowPrivateAccess = "true"))
+	TSubclassOf<UGASGaugeBarUserWidget> m_GaugeWidgetClass;
 
+protected:
+	UPROPERTY(EditAnywhere, Category = "Widget|Value")
+	FVector2D m_GaugeBarToolSize;
 
 #pragma endregion
 };

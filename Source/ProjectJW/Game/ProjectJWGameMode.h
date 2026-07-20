@@ -16,6 +16,13 @@ public:
 
 	virtual void StartPlay() override;
 
+
+public:
+	FORCEINLINE bool IsDebugMode() const { return m_IsDebugMode; }
+
+private:
+	UPROPERTY(EditDefaultsOnly, Category = "Debug")
+	uint8 m_IsDebugMode : 1;
 };
 
 

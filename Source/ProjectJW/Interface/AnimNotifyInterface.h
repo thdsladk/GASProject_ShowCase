@@ -10,6 +10,8 @@ DECLARE_MULTICAST_DELEGATE(FOnEndMove)
 DECLARE_MULTICAST_DELEGATE(FOnEndSection)
 DECLARE_MULTICAST_DELEGATE(FOnShootPoint)
 DECLARE_MULTICAST_DELEGATE(FOnNotifyPoint)
+DECLARE_MULTICAST_DELEGATE(FOnDeathPoint)
+
 
 
 
@@ -35,4 +37,5 @@ public:
 	virtual void BindEndSection(FOnEndSection Delegate) = 0;
 	virtual void BindShootPoint(FOnShootPoint Delegate) = 0;
 	virtual void BindNotifyPoint(FOnNotifyPoint Delegate) = 0;
+	virtual FOnDeathPoint& GetDeathPoint() = 0;
 };

@@ -4,11 +4,11 @@
 
 #include "CoreMinimal.h"
 #include "UObject/Interface.h"
+#include "GameplayTagContainer.h"
 #include "PlayerControllerInterface.generated.h"
 
 DECLARE_MULTICAST_DELEGATE(FChangeCombatMode)
-
-
+DECLARE_MULTICAST_DELEGATE(FChangeMouseMove)
 
 // This class does not need to be modified.
 UINTERFACE(MinimalAPI)
@@ -40,9 +40,12 @@ class PROJECTJW_API IPlayerControllerInterface
 public:
 	virtual void UpdateCharacterControl() = 0;
 
+#pragma region CombatMode Functions
 	virtual const uint8 GetCombatMode() const = 0;
 	virtual void SetCombatMode(uint8 Mode) = 0;
 	virtual const uint8 AddCombatMode() = 0;
+#pragma endregion
+
 
 	virtual void SetControlMode(uint8 Mode) = 0;
 	virtual uint8 GetControlMode() const = 0;
@@ -50,8 +53,21 @@ public:
 	virtual const FVector2D& GetCachedInputVector() = 0;
 	virtual void SetCachedInputVector(FVector2D Value) = 0;
 
+	virtual const FVector2D& GetMouseMove() = 0;
+	virtual void SetMouseMove(FVector2D Value) = 0;
+
 	virtual void PlayRotateCharacterToMouse(bool bTrace) = 0;
 	virtual void RotateCharacterToMouse() = 0;
 
 	virtual FChangeCombatMode& OnChangeCombatMode() = 0;
+	virtual FChangeMouseMove& OnChangeMouseMove() = 0;
+
+#pragma region Widget Section
+public:
+	virtual void ToggleMenu() = 0;
+	virtual void ToggleDeathWidget() = 0;
+#pragma endregion
+
+	virtual FGameplayTag GetCombatModeTag() = 0;
+
 };

@@ -4,7 +4,8 @@
 #include "Character/NPCharacter.h"
 #include "Engine/AssetManager.h"
 
-ANPCharacter::ANPCharacter()
+ANPCharacter::ANPCharacter(const FObjectInitializer& ObjectInitializer)
+	:Super(ObjectInitializer)
 {
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 }

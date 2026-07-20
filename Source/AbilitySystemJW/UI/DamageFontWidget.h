@@ -19,14 +19,13 @@ public:
 	UDamageFontWidget();
 	virtual void SetAbilitySystemComponent(AActor* InOwner) override;
 	void InitializeDamageFont(float InDamage);
+	void PlayDamageFont();
 
 protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 
 protected:
-	virtual void OnTextBlockChanged(const FOnAttributeChangeData& ChangeData);
-
 	void UpdateTextBlock();
 
 
@@ -49,7 +48,10 @@ protected:
 	FLinearColor m_NormalColor = FLinearColor::Red;
 	FLinearColor m_CriticalColor = FLinearColor(255.f, 165.f, 0.f, 255.f);
 	FLinearColor m_PoisonColor = FLinearColor::Green;
-	FLinearColor m_HealColor = FLinearColor(1.0f, 1.0f, 0.4f, 1.0f);;
+	FLinearColor m_HealColor = FLinearColor(1.0f, 1.0f, 0.4f, 1.0f);
+	FLinearColor m_MissColor = FLinearColor::White;
+
 
 	uint8 m_IsPlay : 1;
+	uint8 m_IsMissed : 1;
 };

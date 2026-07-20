@@ -8,8 +8,12 @@
 #include "AnimNotify_GASAttackHitCheck.generated.h"
 
 /**
- * 
+*  GlobalEnum 에서 
+ * AnimNotify_GASAttackHitCheck::ETargetTagsOrder 를 노티파이에 태그 리스트가 추가되면 변경해 주어야 한다.
  */
+
+
+
 UCLASS()
 class ABILITYSYSTEMJW_API UAnimNotify_GASAttackHitCheck : public UAnimNotify
 {
@@ -27,6 +31,10 @@ protected:
 
 	UPROPERTY(EditAnywhere)
 	FGameplayTag m_InflictedStatusTag;
+
+	UPROPERTY(EditAnywhere)
+	FGameplayTag m_SkillConfirmTag;
+
 
 
 	UPROPERTY(EditAnywhere)

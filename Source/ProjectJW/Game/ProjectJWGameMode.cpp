@@ -4,6 +4,7 @@
 #include "UObject/ConstructorHelpers.h"
 
 AProjectJWGameMode::AProjectJWGameMode()
+	:m_IsDebugMode(true)
 {
 	// set default pawn class to our Blueprinted character
 	static ConstructorHelpers::FClassFinder<APawn> PlayerPawnBPClass(TEXT("/Game/JWProject/Blueprints/PlayerCharacter/BP_PlayerCharacter.BP_PlayerCharacter_C"));

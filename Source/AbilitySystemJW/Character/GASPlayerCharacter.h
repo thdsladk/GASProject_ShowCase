@@ -9,6 +9,11 @@
 #include "Header/GlobalEnum.h"
 #include "Interface/PawnCombatInterface.h"
 #include "Interface/WidgetInterface.h"
+#include "Interface/AbilityManagementInterface.h"
+
+#include "GameplayAbilitySpec.h"          // FGameplayAbilitySpecHandle
+#include "GameplayEffectTypes.h"          // FActiveGameplayEffectHandle
+
 #include "GASPlayerCharacter.generated.h"
 
 class UAbilitySystemComponent;
@@ -19,20 +24,28 @@ class USkeletalMesh;
 
 class UGASWidgetComponent;
 class UDA_StartupCharacter;
+class UDA_StartupCharacterSkill;
 class UPlayerCombatComponent;
-class UTargetSystemComponent;
 
-
+USTRUCT(BlueprintType)
+struct FSkillAbilityHandleList
+{
+	GENERATED_BODY()
+public:
+	TArray<FGameplayAbilitySpecHandle> SkillAbilitySpecHandles;
+	TArray<FGameplayAbilitySpecHandle> InputSkillAbilitySpecHandles;
+	TArray<FActiveGameplayEffectHandle>  StartupEffectSpecHandles;
+};
 /**
  * 
  */
 UCLASS(Blueprintable)
-class ABILITYSYSTEMJW_API AGASPlayerCharacter : public  APlayerCharacter, public IAbilitySystemInterface, public IPawnCombatInterface, public IWidgetInterface
+class ABILITYSYSTEMJW_API AGASPlayerCharacter : public  APlayerCharacter, public IAbilitySystemInterface, public IPawnCombatInterface, public IWidgetInterface, public IAbilityManagementInterface
 {
 	GENERATED_BODY()
 	
 public:
-	AGASPlayerCharacter();
+	AGASPlayerCharacter(const FObjectInitializer& ObjectInitializer);
 protected:
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 	virtual void PostInitializeComponents() override;
@@ -46,7 +59,15 @@ public:
 public:
 	FORCEINLINE UPlayerCombatComponent* GetPlayerCombatComponent() const { return m_PlayerCombatComponent; }
 	virtual UTargetSystemComponent* GetTargetSystemComponent() const override{ return m_TargetSystemComponent; }
+	virtual UPhysicsMotionSystemComponent* GetPhysicsMotionSystemComponent() const override{ return m_PhysicsMotionSystemComponent; }
+	virtual UGASDecalComponent* GetGASDecalComponent() const override { return m_GASDecalComponent; }
+	virtual ULinkedActionComponent* GetLinkedActionComp() { return m_LinkedActionComponent; }
 
+public:
+	UFUNCTION(BlueprintCallable, Category = "TargetSystem")
+	UTargetSystemComponent* BP_GetTargetSystemComponent() { return GetTargetSystemComponent(); }
+	UFUNCTION(BlueprintCallable, Category = "Decal")
+	UGASDecalComponent* BP_GetGASDecalComponent() { return GetGASDecalComponent(); }
 
 #pragma endregion
 
@@ -60,13 +81,24 @@ public:
 
 #pragma endregion
 
+#pragma region GASInput Functions
 public:
 	void GASInputPressed(int32 InputID);
 	void GASInputReleased(int32 InputID);
-	void GASInputQuateMove(const FVector2D& Value, int32 InputID);
+	//void GASInputQuateMove(const FVector2D& Value, int32 InputID);
+	void GASInputConfirm(int32 InputID);
+	void GASInputCancel(int32 InputID);
 
+#pragma endregion
+
+public:
 	UFUNCTION()
 	virtual void OnOutOfHealth();
+
+#pragma region Death Functions
+protected:	
+	virtual void DeathEnded()override;
+#pragma endregion
 
 #pragma region Equipment Interface
 public:
@@ -75,9 +107,23 @@ public:
 
 #pragma endregion
 
-#pragma region GameplayTag Function
+#pragma region Damage Functions
+
+	virtual void PlayDamageFont(float DamageAmount, FVector HitPoint = FVector::ZeroVector)override;
+
+#pragma endregion
+
+#pragma region GameplayTag Functions
 public:
 	const FGameplayTag GetCombatModeTag() const;
+#pragma endregion
+
+#pragma region Ability Management Interface
+public:
+	virtual void GrantSkillAbility(uint8 CombatMode)override;
+	virtual void RemoveSkillAbility()override;
+	virtual void ChangeSkillAbility(uint8 CombatMode)override;
+	
 #pragma endregion
 
 #pragma region PawnCombat Interface
@@ -87,8 +133,11 @@ public:
 
 #pragma region Widget Interface
 public:
-	virtual void SetRangeGaugeBar(bool bVisible) override;
+	virtual void SetRangeGaugeBar_Implementation(bool bVisible) override;
+	virtual void SetVisibleGaugeBar_Implementation(bool bVisible) override {}
+
 #pragma endregion
+
 
 	////////////////////			Member				//////////////////////	
 
@@ -98,62 +147,62 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Abilities")
 	TObjectPtr <UAbilitySystemComponent> m_AbilitySystemComponent;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Combat", meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|CombatSystem", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UPlayerCombatComponent> m_PlayerCombatComponent;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|TargetSystem", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UTargetSystemComponent> m_TargetSystemComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|PhysicsMotionSystem", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UPhysicsMotionSystemComponent> m_PhysicsMotionSystemComponent;
+
+	UPROPERTY(EditAnywhere, Category = "Components|DecalSystem")
+	TObjectPtr<UGASDecalComponent> m_GASDecalComponent;
+	
+	UPROPERTY(EditAnywhere, Category = "Components|LinkedActionSystem")
+	TObjectPtr<ULinkedActionComponent> m_LinkedActionComponent;
+		
+
 #pragma endregion
 
 #pragma region Widget Components
 protected:
-	UPROPERTY(VisibleAnywhere, Category = "WidgetComp")
-	TObjectPtr<UGASWidgetComponent> m_GaugeBar;
+	//UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WidgetComp", meta = (AllowPrivateAccess = "true"))
+	//TObjectPtr<UGASWidgetComponent> m_GaugeBar;
 
-	UPROPERTY(VisibleAnywhere, Category = "WidgetComp")
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WidgetComp", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UGASWidgetComponent> m_RangeGaugeBar;
+
+protected:
+	UPROPERTY(EditAnywhere, Category = "Widget|Value")
+	FVector2D m_GaugeBarToolSize;
 
 #pragma endregion
 
 #pragma region Weapon MeshData
 protected:
 
+	UPROPERTY(EditDefaultsOnly, Category = "Equipment|Sockets")
 	TMap<EEquipmentSocketName, FName> m_EquipmentSocketNames;
+	UPROPERTY(EditDefaultsOnly, Category = "Equipment|Sockets")
 	TMap<EEquipmentType, FName> m_EquipmentBackSocketNames;
-
-#pragma endregion
-
-#pragma region Weapon Stats
-protected:
-	UPROPERTY(EditAnywhere, Category = Weapon)
-	float m_WeaponRange;
-
-	UPROPERTY(EditAnywhere, Category = Weapon)
-	float m_WeaponAttackRate;
 
 #pragma endregion
 
 #pragma region Ability System Members
 protected:
-	/** Ability System */
-	TArray <TSubclassOf <UGameplayAbility>> m_StartAbilities;
-	TMap<EInputAbilityID, TSubclassOf<UGameplayAbility>> m_StartInputAbilities;
-	TArray<TSubclassOf<UGameplayAbility>> m_PassiveAbilities;
-	TSubclassOf<UGameplayAbility> m_SkillAbilityClass;
-	TArray<TSubclassOf<UGameplayEffect>> m_StartupEffects;
 
 	UPROPERTY(EditAnywhere, Category = "GAS|AbilityData")
 	TSoftObjectPtr<UDA_StartupCharacter> m_StartupCharacterData;
 
+	UPROPERTY(EditAnywhere, Category = "GAS|AbilityData")
+	TMap<ECombatMode,TSoftObjectPtr<UDA_StartupCharacterSkill>> m_StartupCharacterSkillData;
 
-#pragma endregion
+	TObjectPtr< UDA_StartupCharacter> m_StartupCharacterDataObject;
+	TMap < ECombatMode, TObjectPtr< UDA_StartupCharacterSkill>> m_StartupCharacterSkillDataObject;
 
-#pragma region DoubleTab Members
-protected:
-	uint8 m_bDoubleTab : 1;
-	float m_DoubleTabLimit;
-	FTimerHandle m_DoubleTabTimer;
-	FVector2D m_preDirection;
+	FSkillAbilityHandleList m_CurrentSkillAbilityList;
+
 #pragma endregion
 
 };

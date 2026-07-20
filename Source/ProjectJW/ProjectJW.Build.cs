@@ -14,6 +14,7 @@ public class ProjectJW : ModuleRules
 		{ "Core", "CoreUObject", "Engine", "InputCore", "HeadMountedDisplay", 
 			"EnhancedInput", "UMG", "Niagara", "NavigationSystem", "AIModule", "Slate", "SlateCore",
             "AnimGraphRuntime","MotionWarping",
+            "GameplayAbilities", "GameplayTags", "GameplayTasks",
         });
 
 
@@ -22,7 +23,7 @@ public class ProjectJW : ModuleRules
             "ProjectJW",
             "ProjectJW/Default",
             "ProjectJW/Character",
-            "ProjectJW/CharacterComponents",
+            "ProjectJW/Components",
             //"ProjectJW/AI",
             //"ProjectJW/AI/Task",
             //"ProjectJW/AI/Service",

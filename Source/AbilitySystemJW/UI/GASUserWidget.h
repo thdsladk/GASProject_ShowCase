@@ -21,6 +21,12 @@ public:
 	virtual void SetAbilitySystemComponent(AActor* InOwner);
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 
+#pragma region Blueprint GetSet
+public:
+	UFUNCTION(BlueprintCallable, Category = "Ability")
+	UAbilitySystemComponent* BP_GetAbilitySystemComponent()const { return GetAbilitySystemComponent(); }
+#pragma endregion
+
 protected:
 	UPROPERTY(EditAnywhere, Category = GAS)
 	TObjectPtr<UAbilitySystemComponent> m_AbilitySystemComponent;

@@ -19,17 +19,24 @@ class UMotionWarpingComponent;
 class UCharacterControlData;
 class UDA_CollisionTeam;
 class UTargetSystemComponent;
-class UWidgetSystemComponent;
+class UPhysicsMotionSystemComponent;
+class UUserWidget;
+class UGASDecalComponent;
+class UJWMovementComponent;
+class UPawnCombatComponent;
+class ULinkedActionComponent;
 
+class UNiagaraComponent;
 
 UCLASS()
 class PROJECTJW_API ACharacterBase : public ACharacter, public IMoveInterface, public IEquipmentInterface, public ICollisionTeamInterface
 {
 	GENERATED_BODY()
-
+	
 public:
 	// Sets default values for this character's properties
-	ACharacterBase();
+	ACharacterBase(const FObjectInitializer& ObjectInitializer);
+
 
 protected:
 	// Called to bind functionality to input
@@ -42,16 +49,40 @@ public:
 	// Called every frame 틱 호출은 아직 필요 없음.
 	//virtual void Tick(float DeltaTime) override;
 
+#pragma region Getter Functions
+
 public:
 	virtual void SetCharacterControlData(const UCharacterControlData* CharacterControlData);
 	UMotionWarpingComponent& GetMotionWarpingComp() { return *m_MotionWarpingComponent; }
 	virtual UTargetSystemComponent* GetTargetSystemComponent() const { return nullptr; }
+	virtual UPhysicsMotionSystemComponent* GetPhysicsMotionSystemComponent() const { return nullptr; }
+	virtual UGASDecalComponent* GetGASDecalComponent() const { return nullptr; }
+	virtual ULinkedActionComponent* GetLinkedActionComp() { return nullptr; }
+	FORCEINLINE UJWMovementComponent* GetMovementComp() { return m_MovementComponent; }
+	FORCEINLINE bool IsValid_MotionWarpingComp() { return (m_MotionWarpingComponent != nullptr ? true : false); }
+
+public:
+	UFUNCTION(BlueprintCallable, Category = "MotionWarping")
+	UMotionWarpingComponent* BP_GetMotionWarpingComp() { return m_MotionWarpingComponent; }
+
+#pragma endregion
+
+#pragma region Setter Functions
+
+public:
+	// Set Functions
+	
+public:
+
+
+#pragma endregion
 
 #pragma region Movement Interface
 public:
 	virtual void ShoulderMove(const FVector2D& Value)override;
 	virtual void ShoulderLook(const FVector2D& Value)override;
 	virtual void QuaterMove(FVector2D Value)override;
+	virtual void WhealInput(const float& Value)override;
 	
 	virtual void ReleaseMove(const FVector2D Value)override {}
 	virtual void RotateToInterp(FVector2D Value, float InterpSpeed = 720.f)override;
@@ -81,6 +112,24 @@ public:
 	virtual ECollisionChannel GetHostileCollisionTeambyChannel()override;
 #pragma endregion
 
+#pragma region Damage Functions
+
+	virtual void PlayDamageFont(float DamageAmount, FVector HitPoint = FVector::ZeroVector) {};
+
+
+#pragma endregion
+
+#pragma region GhostTrail Functions
+public:
+	UFUNCTION(BlueprintCallable, Category = "NiagaraSystem|GhostTrail")
+	void ToggleGhostTrail();
+	UFUNCTION(BlueprintCallable, Category = "NiagaraSystem|GhostTrail")
+	bool IsActiveGhostTrail();
+
+#pragma endregion
+
+
+
 
 //  구분선 ( 위는 함수 아래는 멤버 변수 ) 
 
@@ -93,7 +142,22 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MotionWarping", Meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UMotionWarpingComponent> m_MotionWarpingComponent;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "CustomMovement", Meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UJWMovementComponent> m_MovementComponent;
+
+	
+
 #pragma endregion
+
+#pragma region Particle Members
+	protected:
+		UPROPERTY(EditAnywhere, Category = "NiagaraSystem")
+		TObjectPtr<UNiagaraComponent> m_GhostTrailNiagaraSystem;
+
+		UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NiagaraSystem")
+		TObjectPtr <UNiagaraComponent> m_FootStepNiagaraSystem;
+#pragma endregion
+
 
 #pragma region Collision Members
 protected:
@@ -105,8 +169,21 @@ protected:
 protected:
 	virtual void SetDead();
 	void PlayDeadMontage();
-
+	virtual void DeathEnded() {};
 	float DeadEventDelayTime = 5.0f;
+
+
+#pragma region DamageFont Class
+
+protected:
+	UPROPERTY(EditAnywhere, Category = "Widget")
+	TSubclassOf<UUserWidget> m_DamageFontClass;
+
+#pragma endregion
+
+
+	UPROPERTY(EditAnywhere,Category = "Components|Flags")
+	uint8 m_HasRootMotion : 1;
 
 
 };

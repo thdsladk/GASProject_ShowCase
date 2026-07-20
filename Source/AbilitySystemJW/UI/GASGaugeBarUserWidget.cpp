@@ -2,11 +2,20 @@
 
 
 #include "UI/GASGaugeBarUserWidget.h"
+#include "Components/Overlay.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "AbilitySystemComponent.h"
-#include "Attribute/CharacterAttributeSet.h"
-#include "Tag/JWGameplayTag.h"
+#include "AbilitySystem/Attribute/CharacterAttributeSet.h"
+#include "Header/JWGameplayTag.h"
+
+UGASGaugeBarUserWidget::UGASGaugeBarUserWidget()
+	:m_VisibleHP(true)
+	,m_VisibleMP(true)
+	,m_VisibleSP(true)
+{
+	
+}
 
 void UGASGaugeBarUserWidget::SetAbilitySystemComponent(AActor* InOwner)
 {
@@ -24,6 +33,9 @@ void UGASGaugeBarUserWidget::SetAbilitySystemComponent(AActor* InOwner)
 		//HpBar->SetFillColorAndOpacity(m_HPColor);
 		//SpBar->SetFillColorAndOpacity(m_HPColor);
 		//MpBar->SetFillColorAndOpacity(m_HPColor);
+		(m_VisibleHP == true) ? OverlayHP->SetVisibility(ESlateVisibility::SelfHitTestInvisible) : OverlayHP->SetVisibility(ESlateVisibility::Hidden);
+		(m_VisibleMP == true) ? OverlayMP->SetVisibility(ESlateVisibility::SelfHitTestInvisible) : OverlayMP->SetVisibility(ESlateVisibility::Hidden);
+		(m_VisibleSP == true) ? OverlaySP->SetVisibility(ESlateVisibility::SelfHitTestInvisible) : OverlaySP->SetVisibility(ESlateVisibility::Hidden);
 
 
 		const UCharacterAttributeSet* CurrentAttributeSet = m_AbilitySystemComponent->GetSet<UCharacterAttributeSet>();
@@ -106,6 +118,7 @@ void UGASGaugeBarUserWidget::OnInvinsibleTagChanged(const FGameplayTag CallbackT
 void UGASGaugeBarUserWidget::UpdateHpBar()
 {
 	const float MaxPercent = 1.0f;
+
 	if (HpBar != nullptr)
 	{
 		HpBar->SetPercent(MaxPercent - (m_CurrentHP / m_CurrentMaxHP));

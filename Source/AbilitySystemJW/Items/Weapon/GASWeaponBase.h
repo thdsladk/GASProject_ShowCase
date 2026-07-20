@@ -7,9 +7,14 @@
 #include "Header/GlobalEnum.h"
 #include "GASWeaponBase.generated.h"
 
+class UStaticMeshComponent;
+class USkeletalMeshComponent;
 class UBoxComponent;
-DECLARE_DELEGATE_OneParam(FOnTargetInteractedDelegate, AActor*)
+class UGameplayEffect;
 
+DECLARE_DELEGATE_OneParam(FOnWeaponHitTarget, AActor*);
+DECLARE_DELEGATE_OneParam(FOnWeaponPulledFromTarget, AActor*);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTriggerHitTargetDynamic, AActor*, HitActor);
 
 UCLASS()
 class ABILITYSYSTEMJW_API AGASWeaponBase : public AActor
@@ -17,33 +22,62 @@ class ABILITYSYSTEMJW_API AGASWeaponBase : public AActor
 	GENERATED_BODY()
 	
 public:	
-	// Sets default values for this actor's properties
 	AGASWeaponBase();
+protected:
+	virtual void BeginPlay() override;
 
-	UFUNCTION()
-	virtual void OnCollisionBoxBeginOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
-	UFUNCTION()
-	virtual void OnCollisionBoxEndOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex);
-
-
-public:
-	FORCEINLINE UBoxComponent* GetWeaponCollisionBox() const { return m_WeaponCollisionBox; }
-	FORCEINLINE EEquipmentType GetEquipmentType() const { return m_EquipmentType; }
-
-public:
-	FOnTargetInteractedDelegate OnWeaponHitTarget;
-	FOnTargetInteractedDelegate OnWeaponPulledFromTarget;
+public:	
+	virtual void Tick(float DeltaTime) override;
+	FORCEINLINE EEquipmentType GetEquipmentType() const{ return m_EquipmentType; }
+	FORCEINLINE TSubclassOf<UGameplayEffect> GetEquipmentEffectClass() const { return m_EquipmentEffectClass; }
+	FORCEINLINE float GetEquipmentEffectLevel() const { return m_EquipmentEffectLevel; }
+	UPrimitiveComponent* GetWeaponCollisionBox();
+	FORCEINLINE void AttackOn() { m_IsAttacking = true; }
+	FORCEINLINE void AttackOff() { m_IsAttacking = false; }
 
 protected:
-	UPROPERTY(VisibleAnywhere,BlueprintReadOnly, Category = "Weapons")
-	TObjectPtr<UStaticMeshComponent> m_WeaponMesh_SM;
+	UFUNCTION()
+	void OnCollisionBoxBeginOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapons")
-	TObjectPtr<USkeletalMeshComponent> m_WeaponMesh_SK;
+	UFUNCTION()
+	void OnCollisionBoxEndOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex);
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapons")
-	TObjectPtr<UBoxComponent> m_WeaponCollisionBox;
+public:
+	FOnWeaponHitTarget OnWeaponHitTarget;
+	FOnWeaponPulledFromTarget OnWeaponPulledFromTarget;
+	FOnTriggerHitTargetDynamic OnTriggerHitTargetDynamic;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapons")
+protected:
+	UPROPERTY(VisibleAnywhere, Category = "Weapon")
+	UStaticMeshComponent* m_WeaponMesh_SM;
+
+	UPROPERTY(VisibleAnywhere, Category = "Weapon")
+	USkeletalMeshComponent* m_WeaponMesh_SK;
+
+	UPROPERTY(VisibleAnywhere, Category = "Weapon")
+	UBoxComponent* m_WeaponCollisionBox;
+
+	UPROPERTY(EditAnywhere, Category = "Weapon")
 	EEquipmentType m_EquipmentType;
+
+	// 장착 중 오너에게 적용되는 스탯 GE (Infinite, 예: AttackRate +15). 미지정 시 스탯 효과 없음.
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Stats")
+	TSubclassOf<UGameplayEffect> m_EquipmentEffectClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Stats")
+	float m_EquipmentEffectLevel = 1.0f;
+
+	// Debug
+	UPROPERTY(EditAnywhere, Category = "Debug", meta = (ClampMin = "0.0"))
+	float m_DebugThickness;
+
+	UPROPERTY(EditAnywhere, Category = "Debug", meta = (ClampMin = "0.0"))
+	float m_DebugDuration;
+
+
+private:
+	uint8 m_DebugCount;
+	uint8 m_IsDebugMode : 1;
+	uint8 m_IsAttacking : 1;
+
 };

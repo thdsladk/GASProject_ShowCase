@@ -4,13 +4,16 @@
 #include "Prop/ProjectileBase.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "GameFramework/Character.h"
-#include "Components/CapsuleComponent.h"
+//#include "Components/CapsuleComponent.h"
+#include "Components/SphereComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "AbilitySystemInterface.h"
 #include "AbilitySystemComponent.h"
-#include "Attribute/CharacterAttributeSet.h"
+#include "AbilitySystem/Attribute/CharacterAttributeSet.h"
 #include "AbilitySystemBlueprintLibrary.h"
-#include "Tag/JWGameplayTag.h"
+#include "Header/JWGameplayTag.h"
+#include "Interface/CollisionTeamInterface.h"
+#include "FunctionLibrary/JWFunctionLibrary.h"
 
 // (임시) 어빌리티가 아니라서 ...
 #include "Abilities/GameplayAbility.h"
@@ -27,11 +30,11 @@ AProjectileBase::AProjectileBase()
  	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = false;
 
-    // 충돌 캡슐
-    m_CollisionComp = CreateDefaultSubobject<UCapsuleComponent>(TEXT("ProjectileCapsuleComp"));
-    m_CollisionComp->InitCapsuleSize(5.f, 5.f * 4.f); // 반지름 5, 절반높이 20
+    // 충돌 구체
+    m_CollisionComp = CreateDefaultSubobject<USphereComponent>(TEXT("ProjectileSphereComp"));
+    m_CollisionComp->InitSphereRadius(5.f); // 반지름 5
     m_CollisionComp->SetCollisionProfileName(TEXT("Projectile"));
-    m_CollisionComp->OnComponentHit.AddDynamic(this, &AProjectileBase::OnHit);
+	m_CollisionComp->OnComponentBeginOverlap.AddDynamic(this, &AProjectileBase::OnOverlapBegin);
    
     RootComponent = m_CollisionComp;
 
@@ -54,6 +57,13 @@ AProjectileBase::AProjectileBase()
     InitialLifeSpan = m_LifeSeconds;
 
 
+}
+
+void AProjectileBase::LifeSpanExpired()
+{
+    Super::LifeSpanExpired();
+	
+    PlayHitEffect();
 }
 
 // Called when the game starts or when spawned
@@ -79,8 +89,7 @@ void AProjectileBase::FireInDirection(const FVector& ShootDirection, float Power
 // 아직 원거리 공격 어빌리티에서 타격 판정을 시행하고 있지만 여기서는 이벤트만 발생시키고 
 // GA_AttackHitCheck같은 어빌리티에서 근접 원격 공격 모두 판정하는 식으로 작성해도 좋을듯하다. 
 // 모든 Hit에 대한 판정은 AttackHitCheck에서 할수 있도록 로직을 짜는것도 좋을거 같다. 
-void AProjectileBase::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor,
-    UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
+void AProjectileBase::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
     if (OtherActor && OtherActor != this && OtherComp && OtherActor != GetOwner())
     {
@@ -95,44 +104,20 @@ void AProjectileBase::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor,
         //    nullptr
         //);
 
-                // Spawn DamageFont 
-        {
-            if (m_DamageFontClass != nullptr)
-            {
-                // Socket 오버헤드가 존재해야한다. 
-                // 0번째 플레이어 컨트롤러에 붙이고 있다. 
-
-                FVector OverHead = CastChecked<ACharacter>(OtherActor)->GetMesh()->GetSocketLocation(TEXT("OverHead"));
-                FVector2D OverHead2D;
-                if (UGameplayStatics::ProjectWorldToScreen(UGameplayStatics::GetPlayerController(GetWorld(), 0), OverHead, OverHead2D))
-                {
-                    OverHead2D.X += FMath::RandRange(-10.f, 10.f);
-                    OverHead2D.Y += FMath::RandRange(-10.f, 10.f);
-
-                    UDamageFontWidget* DF = CreateWidget<UDamageFontWidget>(GetWorld(), m_DamageFontClass);
-                    if (DF != nullptr)
-                    {
-                        DF->SetAbilitySystemComponent(OtherActor);
-                        DF->SetPositionInViewport(OverHead2D, true);
-                        DF->AddToViewport();
-
-                        if (OtherActor == nullptr)
-                        {
-                            Debug::Print(TEXT("Null OtherActor !!!"), FColor::Red);
-                        }
-                    }
-                }
-                // 필요하다면 위치나 데미지 값 전달
-                // 예: 캐릭터 위치에 따라 화면 좌표 변환 후 표시
-
-            }
-
-        }
-
         UAbilitySystemComponent* SourceASC = CastChecked<IAbilitySystemInterface>(GetOwner())->GetAbilitySystemComponent();
         UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(OtherActor);
 
-        if (SourceASC != nullptr && TargetASC != nullptr && m_HitDamageEffect != nullptr)
+		FHitResult OutHitResult;
+        bool HitDetected = false;
+        ICollisionTeamInterface* CTI = CastChecked<ICollisionTeamInterface>(GetOwner());
+        HitDetected = UJWFunctionLibrary::CheckCollisionTrace_SweepSingleByChannel(this, 0.0f, FCollisionShape::MakeSphere(100.0f), CTI->GetHostileCollisionTeambyChannel(), OutHitResult, FName("ProjectileCollision"));
+
+        if (UJWFunctionLibrary::IsDebugMode(GetOwner()) == true)
+        {
+            UJWFunctionLibrary::Debug_ShapeSingleByChannel(this, 0.0f, FCollisionShape::MakeSphere(100.0f), HitDetected);
+        }
+
+        if (SourceASC != nullptr && TargetASC != nullptr && m_HitDamageEffect != nullptr && HitDetected == true)
         {
 
             // (임시) 임시로 이벤트를 발생시키는중 .   
@@ -146,16 +131,18 @@ void AProjectileBase::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor,
 
             // Damage Effect Part
             FGameplayEffectContextHandle Context = SourceASC->MakeEffectContext();
-            Context.AddHitResult(Hit);
+            Context.AddHitResult(OutHitResult);
             Context.AddInstigator(SourceASC->GetAvatarActor(), GetOwner());
-
+            
             FGameplayEffectSpecHandle SpecHandle = SourceASC->MakeOutgoingSpec(m_HitDamageEffect, 1.f, Context);
             if (SpecHandle.IsValid())
             {
+                //SpecHandle.Data->SetSetByCallerMagnitude(FGameplayTag::RequestGameplayTag("Data.Charging"), m_Damage);
                 TargetASC->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
-                Debug::Print(TEXT("Ranged Hit !!!"), FColor::Orange);
+                Debug::Print(TEXT("Projectile Hit !!!"), FColor::Orange);
+                PlayHitEffect();
             }
-            
+
 
         }
         else
@@ -169,6 +156,6 @@ void AProjectileBase::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor,
         m_CollisionComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         AttachToComponent(OtherComp, FAttachmentTransformRules::KeepWorldTransform);
 
-        SetLifeSpan(3.f);
+        SetLifeSpan(m_LifeSeconds);
     }
 }

@@ -28,9 +28,6 @@ public:
 	TMap<EInputAbilityID, TSubclassOf<UGameplayAbility>> StartInputAbilities;
 
 	UPROPERTY(EditAnywhere, Category = "GAS")
-	TArray<TSubclassOf<UGameplayAbility>> PassiveAbilities;
-
-	UPROPERTY(EditAnywhere, Category = "GAS")
 	TSubclassOf<UGameplayAbility> SkillAbilityClass;
 
 	UPROPERTY(EditAnywhere, Category = "GAS")

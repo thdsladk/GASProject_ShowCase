@@ -7,16 +7,22 @@
 #include "GameplayAbilitySpec.h"
 #include "Abilities/GameplayAbility.h"
 
-#include "Attribute/CharacterAttributeSet.h"
-#include "CharacterComponents/GASAIController.h"
+#include "AbilitySystem/Attribute/CharacterAttributeSet.h"
+#include "Components/GASAIController.h"
 #include "Data/DA_StartupNPCharacter.h"
-#include "CharacterComponents/PawnCombatComponent.h"
+#include "Components/PawnCombatComponent.h"
 #include "Components/TargetSystemComponent.h"
+#include "Components/PhysicsMotionSystemComponent.h"
 #include "UI/GASWidgetComponent.h"
-//#include "MotionWarpingComponent.h"
+#include "UI/GASGaugeBarUserWidget.h"
+#include "Header/JWGameplayTag.h"
+#include "UI/DamageFontWidget.h"
+#include "Kismet/GameplayStatics.h"
 
 
-AGASNPCharacter::AGASNPCharacter()
+
+AGASNPCharacter::AGASNPCharacter(const FObjectInitializer& ObjectInitializer)
+	:Super(ObjectInitializer)
 {
 	AIControllerClass = AGASAIController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
@@ -39,17 +45,12 @@ AGASNPCharacter::AGASNPCharacter()
 
 #pragma region Widget Setting
 
-	m_GaugeBar = CreateDefaultSubobject<UGASWidgetComponent>(TEXT("Widget"));
+	// 아마 이름을 Widget으로만 해야할수도 있다.... [ 기본으로 설정되는 이름만 가능할수도 ]  
+	m_GaugeBar = CreateDefaultSubobject<UGASWidgetComponent>(TEXT("BaseGaugeWidget"));
 	m_GaugeBar->SetupAttachment(GetMesh());
 	m_GaugeBar->SetRelativeLocation(FVector(0.0f, 0.0f, 240.0f));
-	static ConstructorHelpers::FClassFinder<UUserWidget> HpBarWidgetRef(TEXT("/Game/JWProject/UI/WBP_GaugeBar.WBP_GaugeBar_C"));
-	if (HpBarWidgetRef.Class)
-	{
-		m_GaugeBar->SetWidgetClass(HpBarWidgetRef.Class);
-		m_GaugeBar->SetWidgetSpace(EWidgetSpace::Screen); 
-		m_GaugeBar->SetDrawSize(FVector2D(100.0f, 20.f));
-		m_GaugeBar->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	}
+
+	
 
 #pragma endregion
 
@@ -58,6 +59,7 @@ AGASNPCharacter::AGASNPCharacter()
 
 	m_PawnCombatComponent = CreateDefaultSubobject<UPawnCombatComponent>(TEXT("PawnCombatComponent"));
 	m_TargetSystemComponent = CreateDefaultSubobject<UTargetSystemComponent>(TEXT("TargetSystemComponent"));
+	m_PhysicsMotionSystemComponent = CreateDefaultSubobject<UPhysicsMotionSystemComponent>(TEXT("PhysicsMotionSystemComponent"));
 
 }
 
@@ -127,12 +129,53 @@ void AGASNPCharacter::BeginPlay()
 		}
 
 	}
-	// NPC는 아직 보류라서 주석 처리.
-	//m_TargetSystemComponent->EnableTargetSystem();
-}
 
+
+	if (m_GaugeWidgetClass != nullptr && m_GaugeBar != nullptr)
+	{
+		m_GaugeBar->SetWidgetClass(m_GaugeWidgetClass);
+		m_GaugeBar->SetWidgetSpace(EWidgetSpace::Screen);
+		// 세팅을 강제 하기도 하지만 블루프린트에서 세팅해주는게 나을 것같다. 
+		//m_GaugeBar->SetDrawSize(m_GaugeBarToolSize);//FVector2D(100.0f, 20.f));
+		m_GaugeBar->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	
+
+		// Init Gauge Widget
+		m_GaugeBar->InitWidget();
+		m_GaugeBar->SetDrawSize(m_GaugeBarToolSize);
+
+		m_GaugeBar->SetVisibility(false);
+
+	}
+
+
+}
+/*
+void AGASNPCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	// 디버그 용으로 임시로 틱을 쓰고 있다.
+	
+
+
+
+}
+*/
 void AGASNPCharacter::OnOutOfHealth()
 {
+	// 어트리뷰트에서 이미 부여하고 있어서 제거한다. 
+	//if (m_AbilitySystemComponent != nullptr)
+	//{
+	//	m_AbilitySystemComponent->AddLooseGameplayTag(JWTAG_CHARACTER_ISDEAD);
+	//}
+
+	if (m_GaugeBar != nullptr)
+	{
+		m_GaugeBar->SetActive(false);
+	}
+	
+	CastChecked<AGASAIController>(GetController())->StopAI();
+
 	SetDead();
 }
 
@@ -169,5 +212,46 @@ void AGASNPCharacter::TryActivateAbility_Class(TSubclassOf<UGameplayAbility> Abi
 				m_AbilitySystemComponent->TryActivateAbilityByClass(AbilityClass);
 			}
 		}
+	}
+}
+
+void AGASNPCharacter::SetVisibleGaugeBar_Implementation(bool bVisible)
+{
+	if (m_GaugeBar != nullptr)
+	{
+		m_GaugeBar->SetVisibility(bVisible);
+	}
+}
+
+void AGASNPCharacter::PlayDamageFont(float DamageAmount, FVector HitPoint)
+{
+	// Spawn DamageFont				// 데미지 폰트가 먼저 세팅이 되어야 그다음에 데미지가 표현될거같다.
+	if (m_DamageFontClass != nullptr)
+	{
+		// Socket 오버헤드가 존재해야한다. 
+		// 0번째 플레이어 컨트롤러에 붙이고 있다. 
+		FVector2D HitPoint2D;
+		//FVector OverHead = CastChecked<ACharacter>(HitResult.GetActor())->GetMesh()->GetSocketLocation(TEXT("OverHead"));
+		if (UGameplayStatics::ProjectWorldToScreen(UGameplayStatics::GetPlayerController(GetWorld(), 0), HitPoint, HitPoint2D))
+		{
+			HitPoint2D.X += FMath::RandRange(-10.f, 10.f);
+			HitPoint2D.Y += FMath::RandRange(-10.f, 10.f);
+
+			UDamageFontWidget* DF = CreateWidget<UDamageFontWidget>(GetWorld(), m_DamageFontClass);
+			if (DF != nullptr)
+			{
+				DF->SetPositionInViewport(HitPoint2D, true);
+				DF->AddToViewport();
+
+				DF->InitializeDamageFont(DamageAmount); // Miss 처리
+				DF->SetAbilitySystemComponent(this);
+				DF->PlayDamageFont();
+
+
+			}
+		}
+		// 필요하다면 위치나 데미지 값 전달
+		// 예: 캐릭터 위치에 따라 화면 좌표 변환 후 표시
+
 	}
 }
